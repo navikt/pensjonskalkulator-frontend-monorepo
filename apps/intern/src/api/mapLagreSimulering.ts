@@ -436,6 +436,8 @@ export function mapBeregningResultToLagreSpec(
 										result.serviceberegnetAfp.beregnetAfp.saertillegg,
 									afpGrad: result.serviceberegnetAfp.beregnetAfp.afpGrad,
 									erAvkortet: result.serviceberegnetAfp.beregnetAfp.erAvkortet,
+									fremtidigePensjonspoeng:
+										result.serviceberegnetAfp.beregnetAfp.fpp,
 								} as NonNullable<
 									NonNullable<
 										LagreSimuleringSpecDtoV1['serviceberegning']

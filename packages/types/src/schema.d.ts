@@ -3413,6 +3413,8 @@ export interface components {
 			/** Format: int32 */
 			afpGrad?: number | null
 			erAvkortet?: boolean | null
+			/** Format: double */
+			fremtidigePensjonspoeng?: number | null
 		}
 		LagreTrygdetidDto: {
 			/** Format: int32 */
