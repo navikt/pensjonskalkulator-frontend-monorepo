@@ -209,23 +209,36 @@ export const Beregning = () => {
 	const {
 		vedGradertUttak: afpPrivatVedGradertUttak,
 		vedHeltUttak: afpPrivatVedHeltUttak,
-	} = selectByUttakAlder(beregning?.privatAfpListe, {
+	} = selectByUttakAlder({
+		liste: beregning?.privatAfpListe,
 		heltUttakAar: heltUttakAlder.aar,
 		gradertUttakAar: gradertUttakAlder?.aar,
 	})
-	const { vedHeltUttak: afpPrivatVed67Aar } = selectByUttakAlder(
-		beregning?.privatAfpListe,
-		{ heltUttakAar: 67 }
-	)
+	const { vedHeltUttak: afpPrivatVed67Aar } = selectByUttakAlder({
+		liste: beregning?.privatAfpListe,
+		heltUttakAar: 67,
+	})
 	const helMaanedligAlderspensjon =
 		beregning.maanedligAlderspensjonForKnekkpunkter?.vedHeltUttak
 	const gradertMaanedligAlderspensjon =
 		beregning.maanedligAlderspensjonForKnekkpunkter?.vedGradertUttak
 
-	// Bruk alltid første AFP-beløp, uavhengig av AP-uttaksalder.
-	const livsvarigOffentligAfp = beregning.livsvarigOffentligAfpListe?.[0]
+	const livsvarigOffentligAfpVedUttak = selectByUttakAlder({
+		liste: beregning.livsvarigOffentligAfpListe,
+		heltUttakAar: heltUttakAlder.aar,
+		gradertUttakAar: gradertUttakAlder?.aar,
+	})
+
+	const livsvarigOffentligAfpVed67Aar =
+		beregning.livsvarigOffentligAfpListe?.find((entry) => entry.alderAar === 67)
+
+	const livsvarigOffentligAfp =
+		gradertUttakAlder?.aar === undefined
+			? livsvarigOffentligAfpVedUttak.vedHeltUttak
+			: livsvarigOffentligAfpVedUttak.vedGradertUttak
+
 	const visLivsvarigOffentligAfp =
-		Boolean(livsvarigOffentligAfp) &&
+		Boolean(beregning.livsvarigOffentligAfpListe?.length) &&
 		aktivBeregning?.afp === 'ja_offentlig' &&
 		erLivsvarigAfpAktuell({ foedselsdato: person?.foedselsdato, erApoteker })
 
@@ -376,7 +389,9 @@ export const Beregning = () => {
 			visPrivatAfp={harAfpPrivat}
 			privatAfp={afpPrivatVedGradertUttak ?? undefined}
 			livsvarigOffentligAfp={
-				visLivsvarigOffentligAfp ? livsvarigOffentligAfp : undefined
+				visLivsvarigOffentligAfp
+					? (livsvarigOffentligAfpVedUttak.vedGradertUttak ?? undefined)
+					: undefined
 			}
 			visKronetillegg={(gradertUttakAlder?.aar ?? 0) < 67}
 			alderspensjonGrad={aktivBeregning?.uttaksgrad ?? 0}
@@ -404,7 +419,9 @@ export const Beregning = () => {
 				visPrivatAfp={harAfpPrivat}
 				privatAfp={afpPrivatVed67Aar ?? undefined}
 				livsvarigOffentligAfp={
-					visLivsvarigOffentligAfp ? livsvarigOffentligAfp : undefined
+					visLivsvarigOffentligAfp
+						? (livsvarigOffentligAfpVed67Aar ?? undefined)
+						: undefined
 				}
 				alderspensjonGrad={normertAfpAlderspensjonGrad}
 				isGradert
@@ -553,7 +570,8 @@ export const Beregning = () => {
 										privatAfp={afpPrivatVedHeltUttak ?? undefined}
 										livsvarigOffentligAfp={
 											visLivsvarigOffentligAfp
-												? livsvarigOffentligAfp
+												? (livsvarigOffentligAfpVedUttak.vedHeltUttak ??
+													undefined)
 												: undefined
 										}
 										visKronetillegg={(heltUttakAlder.aar ?? 0) < 67}

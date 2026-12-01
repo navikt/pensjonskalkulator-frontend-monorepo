@@ -187,29 +187,32 @@ export function mapBeregningResultToLagreSpec(
 	const {
 		vedHeltUttak: privatAfpVedHeltUttak,
 		vedGradertUttak: privatAfpVedGradertUttak,
-	} = selectByUttakAlder(result.privatAfpListe, {
+	} = selectByUttakAlder({
+		liste: result.privatAfpListe,
 		heltUttakAar,
 		gradertUttakAar,
 	})
 
-	const livsvarigOffentligAfp = result.livsvarigOffentligAfpListe?.[0]
+	const livsvarigOffentligAfpVedUttak = selectByUttakAlder({
+		liste: result.livsvarigOffentligAfpListe,
+		heltUttakAar,
+		gradertUttakAar,
+	})
+	const livsvarigOffentligAfp =
+		gradertUttakAar === undefined
+			? livsvarigOffentligAfpVedUttak.vedHeltUttak
+			: livsvarigOffentligAfpVedUttak.vedGradertUttak
 	const harTidsbegrensetOffentligAfp = Boolean(result.tidsbegrensetOffentligAfp)
 	const harVedtakAP = Boolean(
 		vedtak?.loependeAlderspensjon || vedtak?.fremtidigAlderspensjon
 	)
 	const harVedtakLivsvarigAfp = livsvarigAfp?.harLivsvarigOffentligAfp === true
 	const visKunLivsvarigAfpBeskrivelse = harVedtakAP && harVedtakLivsvarigAfp
-	const livsvarigOffentligAfpBeloep =
-		livsvarigOffentligAfp && !visKunLivsvarigAfpBeskrivelse
-			? {
-					...livsvarigOffentligAfp,
-					maanedligBeloep: livsvarigOffentligAfp.maanedligBeloep ?? 0,
-				}
-			: null
-
 	const { vedHeltUttak: privatAfpVedNormertPensjonsalder } = selectByUttakAlder(
-		result.privatAfpListe,
-		{ heltUttakAar: NORMERT_PENSJONSALDER_AAR }
+		{
+			liste: result.privatAfpListe,
+			heltUttakAar: NORMERT_PENSJONSALDER_AAR,
+		}
 	)
 
 	const simulererEndringMedAfpPrivat =
@@ -344,17 +347,20 @@ export function mapBeregningResultToLagreSpec(
 				}
 			: null,
 		afpOffentligLivsvarig:
-			livsvarigOffentligAfp || visKunLivsvarigAfpBeskrivelse
+			result.livsvarigOffentligAfpListe?.length || visKunLivsvarigAfpBeskrivelse
 				? {
 						beskrivelse: getLivsvarigAfpBrevBeskrivelse({
 							harVedtakAP,
 							harVedtakLivsvarigAfp,
 							tpOrdningNavn: result.livsvarigAfpTpOrdningNavn,
 						}),
-						vedGradertUttak: gradertUttakAlder
-							? livsvarigOffentligAfpBeloep
-							: null,
-						vedHeltUttak: livsvarigOffentligAfpBeloep,
+						beloep:
+							livsvarigOffentligAfp && !visKunLivsvarigAfpBeskrivelse
+								? {
+										...livsvarigOffentligAfp,
+										maanedligBeloep: livsvarigOffentligAfp.maanedligBeloep ?? 0,
+									}
+								: null,
 					}
 				: null,
 		afpOffentligTidsbegrenset: result.tidsbegrensetOffentligAfp

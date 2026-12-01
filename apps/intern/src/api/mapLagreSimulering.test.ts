@@ -38,7 +38,7 @@ describe('lagring av livsvarig offentlig AFP', () => {
 		fremtidigAlderspensjon: { grad: 100, fom: '2031-05-01' },
 	}
 	const foersteUtbetaling = {
-		alderAar: 62,
+		alderAar: 65,
 		maanedligBeloep: 8347,
 		aarligBeloep: 50082,
 	}
@@ -123,12 +123,13 @@ describe('lagring av livsvarig offentlig AFP', () => {
 			utbetaling: { ...foersteUtbetaling, maanedligBeloep: undefined },
 		},
 	])(
-		'lagrer første AFP-utbetaling ved $uttaksgrad % uttak og månedsbeløp $utbetaling.maanedligBeloep',
+		'lagrer AFP-beløp ved uttaksalder ved $uttaksgrad % uttak og månedsbeløp $utbetaling.maanedligBeloep',
 		({ uttaksgrad, utbetaling }) => {
 			const spec = mapBeregningResultToLagreSpec(
 				{
 					...result,
 					livsvarigOffentligAfpListe: [
+						{ alderAar: 62, maanedligBeloep: 8000, aarligBeloep: 96000 },
 						utbetaling,
 						{ alderAar: 67, maanedligBeloep: 8500, aarligBeloep: 102000 },
 					],
@@ -151,8 +152,7 @@ describe('lagring av livsvarig offentlig AFP', () => {
 			}
 			expect(spec.afpOffentligLivsvarig).toEqual({
 				beskrivelse: estimertBeskrivelse,
-				vedGradertUttak: uttaksgrad === 100 ? null : forventetUtbetaling,
-				vedHeltUttak: forventetUtbetaling,
+				beloep: forventetUtbetaling,
 			})
 		}
 	)
@@ -233,8 +233,35 @@ describe('lagring av livsvarig offentlig AFP', () => {
 
 			expect(spec.afpOffentligLivsvarig).toEqual({
 				beskrivelse,
-				vedGradertUttak: kunBeskrivelse ? null : foersteUtbetaling,
-				vedHeltUttak: kunBeskrivelse ? null : foersteUtbetaling,
+				beloep: kunBeskrivelse ? null : foersteUtbetaling,
+			})
+		}
+	)
+
+	test.each([50, 100])(
+		'bruker ikke fallback når uttaksalderen mangler ved %s prosent uttak',
+		(uttaksgrad) => {
+			const spec = mapBeregningResultToLagreSpec(
+				{
+					...result,
+					livsvarigOffentligAfpListe: [
+						{ alderAar: 62, maanedligBeloep: 8347, aarligBeloep: 100164 },
+						{ alderAar: 67, maanedligBeloep: 8500, aarligBeloep: 102000 },
+					],
+				},
+				'1964-04-30',
+				{
+					...defaultBeregningFormData,
+					afp: 'ja_offentlig',
+					uttaksgrad,
+					alderAarUttak: 65,
+					alderAarHeltUttak: 67,
+				}
+			)
+
+			expect(spec.afpOffentligLivsvarig).toEqual({
+				beskrivelse: estimertBeskrivelse,
+				beloep: null,
 			})
 		}
 	)
@@ -257,8 +284,7 @@ describe('lagring av livsvarig offentlig AFP', () => {
 
 			expect(spec.afpOffentligLivsvarig).toEqual({
 				beskrivelse: beggeVedtakBeskrivelse,
-				vedGradertUttak: null,
-				vedHeltUttak: null,
+				beloep: null,
 			})
 		}
 	)

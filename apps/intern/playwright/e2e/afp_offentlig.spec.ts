@@ -417,7 +417,7 @@ test.describe('AFP Offentlig', () => {
 				await setupSimuleringMockWithCapture(page, {
 					livsvarigOffentligAfpListe: [
 						{
-							alderAar: 62,
+							alderAar: 65,
 							maanedligBeloep,
 							aarligBeloep: maanedligBeloep * 12,
 						},
@@ -505,7 +505,7 @@ test.describe('AFP Offentlig', () => {
 			)
 			const capture = await setupSimuleringMockWithCapture(page, {
 				livsvarigOffentligAfpListe: [
-					{ alderAar: 62, maanedligBeloep: 8347, aarligBeloep: 100164 },
+					{ alderAar: 65, maanedligBeloep: 8347, aarligBeloep: 100164 },
 				],
 			})
 			await navigateToApp(page)
@@ -607,13 +607,14 @@ test.describe('AFP Offentlig', () => {
 			await expect(page.getByTestId('simulering-feil')).toHaveCount(0)
 		})
 
-		test('bruker første AFP-beløp ved både gradert og helt uttak uavhengig av alder', async ({
+		test('velger AFP-beløp etter alder ved gradert og helt uttak', async ({
 			page,
 		}) => {
 			await setupDefaultMocks(page)
 			const capture = await setupSimuleringMockWithCapture(page, {
 				livsvarigOffentligAfpListe: [
-					{ alderAar: 62, maanedligBeloep: 8347, aarligBeloep: 100164 },
+					{ alderAar: 62, maanedligBeloep: 8000, aarligBeloep: 96000 },
+					{ alderAar: 65, maanedligBeloep: 8347, aarligBeloep: 100164 },
 					{ alderAar: 67, maanedligBeloep: 8500, aarligBeloep: 102000 },
 				],
 				maanedligAlderspensjonForKnekkpunkter: {
@@ -653,13 +654,13 @@ test.describe('AFP Offentlig', () => {
 			).toContainText('8 347')
 			await expect(
 				helt.getByRole('row', { name: /Livsvarig AFP/ })
-			).toContainText('8 347')
+			).toContainText('8 500')
 			await expect(
 				gradert.getByRole('row', { name: /Sum pensjon/ })
 			).toContainText('18 347')
 			await expect(
 				helt.getByRole('row', { name: /Sum pensjon/ })
-			).toContainText('31 680')
+			).toContainText('31 833')
 			await expect(
 				page.getByTestId('beregning-section-offentlig-afp')
 			).toHaveCount(0)
@@ -675,13 +676,13 @@ test.describe('AFP Offentlig', () => {
 			await page.getByRole('checkbox', { name: 'Vis årsbeløp' }).check()
 			await expect(
 				helt.getByRole('row', { name: /Livsvarig AFP/ })
-			).toContainText('100 164')
+			).toContainText('102 000')
 			await expect(
 				gradert.getByRole('row', { name: /Sum pensjon/ })
 			).toContainText('220 164')
 			await expect(
 				helt.getByRole('row', { name: /Sum pensjon/ })
-			).toContainText('380 160')
+			).toContainText('381 996')
 
 			await page.getByTestId('afp').getByLabel('Nei').check()
 			await page.getByTestId('beregn-button').click()
@@ -691,6 +692,49 @@ test.describe('AFP Offentlig', () => {
 			await expect(
 				page.getByTestId('beregning-section-offentlig-afp')
 			).toHaveCount(0)
+		})
+
+		test('bruker første AFP-beløp som fallback ved gradert, helt og normert uttak', async ({
+			page,
+		}) => {
+			await setupDefaultMocks(page)
+			await setupSimuleringMockWithCapture(page, {
+				livsvarigOffentligAfpListe: [
+					{ alderAar: 62, maanedligBeloep: 8347, aarligBeloep: 100164 },
+				],
+				maanedligAlderspensjonForKnekkpunkter: {
+					vedGradertUttak: { beloep: 10000, inntektspensjonBeloep: 10000 },
+					vedHeltUttak: { beloep: 23333, inntektspensjonBeloep: 23333 },
+					vedNormertPensjonsalder: {
+						beloep: 15000,
+						inntektspensjonBeloep: 15000,
+					},
+				},
+			})
+			await navigateToApp(page)
+			await page.getByTestId('eps-har-pensjon').getByLabel('Nei').check()
+			await page.getByTestId('eps-har-inntekt-over-2g').getByLabel('Ja').check()
+			await fillMainFormFields({
+				page,
+				fields: {
+					afp: 'Ja, offentlig',
+					'alder-uttak-aar': '65',
+					'alder-uttak-md': '0',
+					uttaksgrad: '50',
+				},
+			})
+			await page.getByTestId('inntekt-vsa-gradert-uttak').fill('0')
+			await page.getByTestId('alder-helt-uttak-aar').selectOption('69')
+			await page.getByTestId('alder-helt-uttak-md').selectOption('0')
+			await page.getByTestId('beregn-button').click()
+
+			for (const section of ['gradert', 'helt', 'gradert-67']) {
+				await expect(
+					page
+						.getByTestId(`beregning-section-${section}`)
+						.getByRole('row', { name: /Livsvarig AFP/ })
+				).toContainText('8 347')
+			}
 		})
 
 		for (const scenario of [
@@ -708,7 +752,10 @@ test.describe('AFP Offentlig', () => {
 				await setupSimuleringMockWithCapture(page, {
 					livsvarigOffentligAfpListe: [
 						{ alderAar: 62, maanedligBeloep: 8347, aarligBeloep: 100164 },
+						{ alderAar: 65, maanedligBeloep: 8400, aarligBeloep: 100800 },
+						{ alderAar: 66, maanedligBeloep: 8450, aarligBeloep: 101400 },
 						{ alderAar: 67, maanedligBeloep: 8500, aarligBeloep: 102000 },
+						{ alderAar: 69, maanedligBeloep: 8600, aarligBeloep: 103200 },
 					],
 					maanedligAlderspensjonForKnekkpunkter: {
 						...(scenario.uttaksgrad === '50'
@@ -767,7 +814,7 @@ test.describe('AFP Offentlig', () => {
 					).toBeVisible()
 					await expect(
 						section.getByRole('row', { name: /Livsvarig AFP/ })
-					).toContainText('8 347')
+					).toContainText('8 500')
 					await expect(section.getByText('AFP i privat sektor')).toHaveCount(0)
 					await expect(
 						section.getByText(`${scenario.apGrad} % alderspensjon`, {
@@ -776,11 +823,11 @@ test.describe('AFP Offentlig', () => {
 					).toBeVisible()
 					await expect(
 						section.getByRole('row', { name: /Sum pensjon/ })
-					).toContainText('23 347')
+					).toContainText('23 500')
 					await page.getByRole('checkbox', { name: 'Vis årsbeløp' }).check()
 					await expect(
 						section.getByRole('row', { name: /Livsvarig AFP/ })
-					).toContainText('100 164')
+					).toContainText('102 000')
 				}
 			})
 		}
@@ -812,10 +859,10 @@ test.describe('AFP Offentlig', () => {
 
 			const section = page.getByTestId('beregning-section-offentlig-afp')
 			await expect(
-				section.getByRole('heading', { name: 'AFP ved 64 år' })
+				section.getByRole('heading', { name: 'AFP ved 65 år' })
 			).toBeVisible()
 			await expect(section.getByRole('row', { name: /Sum AFP/ })).toContainText(
-				'8 347'
+				'8 500'
 			)
 			await expect(section.getByText('Alderspensjon og AFP')).toHaveCount(0)
 			await expect(section.getByText('100 % alderspensjon')).toHaveCount(0)

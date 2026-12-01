@@ -12,7 +12,7 @@ import type { BeregningFormData, InternAfpRadio } from './beregningTypes'
 
 export function getLivsvarigAfpBeloep(vedtak?: Vedtak): number | undefined {
 	return (
-		vedtak?.fremtidigAlderspensjon?.livsvarigOffentligAfpMaanedsbeloep ??
+		//vedtak?.fremtidigAlderspensjon?.livsvarigOffentligAfpMaanedsbeloep ??
 		vedtak?.loependeAlderspensjon?.livsvarigOffentligAfpMaanedsbeloep ??
 		undefined
 	)

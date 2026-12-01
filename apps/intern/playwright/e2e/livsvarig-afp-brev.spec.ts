@@ -15,7 +15,7 @@ const hentetBeskrivelse =
 const beggeVedtakBeskrivelse =
 	'I beregningen av alderspensjon er livsvarig AFP tatt med fordi den kan ha betydning for når og hvordan alderspensjonen tas ut. AFP-beløpet ble hentet fra tjenestepensjonsordningen din ved saksbehandling av alderspensjonen din.'
 const foersteUtbetaling = {
-	alderAar: 62,
+	alderAar: 65,
 	maanedligBeloep: 8347,
 	aarligBeloep: 100164,
 }
@@ -102,7 +102,7 @@ test.describe('Livsvarig AFP i brev', () => {
 			beskrivelse: beggeVedtakBeskrivelse,
 		},
 	]) {
-		test(`sender riktig brevtekst og første AFP-beløp ved ${scenario.navn}`, async ({
+		test(`sender riktig brevtekst og AFP-beløp ved uttaksalder ved ${scenario.navn}`, async ({
 			page,
 		}) => {
 			await setupDefaultMocks(page)
@@ -233,8 +233,7 @@ test.describe('Livsvarig AFP i brev', () => {
 					}),
 					afpOffentligLivsvarig: {
 						beskrivelse: scenario.beskrivelse,
-						vedGradertUttak: kunBeskrivelse ? null : foersteUtbetaling,
-						vedHeltUttak: kunBeskrivelse ? null : foersteUtbetaling,
+						beloep: kunBeskrivelse ? null : foersteUtbetaling,
 					},
 				})
 			)
