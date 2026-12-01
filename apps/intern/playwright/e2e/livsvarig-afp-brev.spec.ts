@@ -209,8 +209,6 @@ test.describe('Livsvarig AFP i brev', () => {
 			await page
 				.getByRole('button', { name: 'Opprett brev', exact: true })
 				.click()
-			const kunBeskrivelse =
-				scenario.harVedtakAP && scenario.harVedtakLivsvarigAFP
 			const payload: unknown = (await request).postDataJSON()
 			expect(payload).toEqual(
 				expect.objectContaining({
@@ -233,7 +231,7 @@ test.describe('Livsvarig AFP i brev', () => {
 					}),
 					afpOffentligLivsvarig: {
 						beskrivelse: scenario.beskrivelse,
-						beloep: kunBeskrivelse ? null : foersteUtbetaling,
+						beloep: foersteUtbetaling,
 					},
 				})
 			)

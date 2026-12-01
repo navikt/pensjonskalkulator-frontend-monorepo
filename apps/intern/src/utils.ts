@@ -40,6 +40,7 @@ export function getVedtakStatus(
 
 	if (livsvarigAfpStatus?.harLivsvarigOffentligAfp === true) {
 		return [
+			vedtak?.ufoeretrygdgrad ? `${vedtak.ufoeretrygdgrad} % uføretrygd` : '',
 			`${alderspensjonString}${fremtidigAlderspensjonString}`,
 			'Livsvarig AFP i offentlig sektor',
 		]

@@ -163,46 +163,40 @@ describe('lagring av livsvarig offentlig AFP', () => {
 			vedtak: undefined,
 			harLivsvarigOffentligAfp: false,
 			beskrivelse: estimertBeskrivelse,
-			kunBeskrivelse: false,
 		},
 		{
 			navn: 'kun AP-vedtak',
 			vedtak: apVedtak,
 			harLivsvarigOffentligAfp: false,
 			beskrivelse: estimertBeskrivelse,
-			kunBeskrivelse: false,
 		},
 		{
 			navn: 'kun fremtidig AP-vedtak',
 			vedtak: fremtidigApVedtak,
 			harLivsvarigOffentligAfp: false,
 			beskrivelse: estimertBeskrivelse,
-			kunBeskrivelse: false,
 		},
 		{
 			navn: 'kun AFP-vedtak',
 			vedtak: undefined,
 			harLivsvarigOffentligAfp: true,
 			beskrivelse: hentetBeskrivelse,
-			kunBeskrivelse: false,
 		},
 		{
 			navn: 'AP- og AFP-vedtak',
 			vedtak: apVedtak,
 			harLivsvarigOffentligAfp: true,
 			beskrivelse: beggeVedtakBeskrivelse,
-			kunBeskrivelse: true,
 		},
 		{
 			navn: 'fremtidig AP- og AFP-vedtak',
 			vedtak: fremtidigApVedtak,
 			harLivsvarigOffentligAfp: true,
 			beskrivelse: beggeVedtakBeskrivelse,
-			kunBeskrivelse: true,
 		},
 	])(
 		'lagrer riktig brevtekst og tabellgrunnlag ved $navn',
-		({ vedtak, harLivsvarigOffentligAfp, beskrivelse, kunBeskrivelse }) => {
+		({ vedtak, harLivsvarigOffentligAfp, beskrivelse }) => {
 			const spec = mapBeregningResultToLagreSpec(
 				{
 					...result,
@@ -233,7 +227,7 @@ describe('lagring av livsvarig offentlig AFP', () => {
 
 			expect(spec.afpOffentligLivsvarig).toEqual({
 				beskrivelse,
-				beloep: kunBeskrivelse ? null : foersteUtbetaling,
+				beloep: foersteUtbetaling,
 			})
 		}
 	)
@@ -259,15 +253,12 @@ describe('lagring av livsvarig offentlig AFP', () => {
 				}
 			)
 
-			expect(spec.afpOffentligLivsvarig).toEqual({
-				beskrivelse: estimertBeskrivelse,
-				beloep: null,
-			})
+			expect(spec.afpOffentligLivsvarig).toBeNull()
 		}
 	)
 
 	test.each([null, undefined, []])(
-		'lagrer kun avsnitt ved begge vedtak selv om AFP-listen er %s',
+		'utelater livsvarig AFP ved begge vedtak når AFP-listen er %s',
 		(livsvarigOffentligAfpListe) => {
 			const spec = mapBeregningResultToLagreSpec(
 				{ ...result, livsvarigOffentligAfpListe },
@@ -282,10 +273,7 @@ describe('lagring av livsvarig offentlig AFP', () => {
 				{ harLivsvarigOffentligAfp: true }
 			)
 
-			expect(spec.afpOffentligLivsvarig).toEqual({
-				beskrivelse: beggeVedtakBeskrivelse,
-				beloep: null,
-			})
+			expect(spec.afpOffentligLivsvarig).toBeNull()
 		}
 	)
 

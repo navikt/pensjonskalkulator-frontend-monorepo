@@ -207,7 +207,6 @@ export function mapBeregningResultToLagreSpec(
 		vedtak?.loependeAlderspensjon || vedtak?.fremtidigAlderspensjon
 	)
 	const harVedtakLivsvarigAfp = livsvarigAfp?.harLivsvarigOffentligAfp === true
-	const visKunLivsvarigAfpBeskrivelse = harVedtakAP && harVedtakLivsvarigAfp
 	const { vedHeltUttak: privatAfpVedNormertPensjonsalder } = selectByUttakAlder(
 		{
 			liste: result.privatAfpListe,
@@ -346,23 +345,19 @@ export function mapBeregningResultToLagreSpec(
 						: null,
 				}
 			: null,
-		afpOffentligLivsvarig:
-			result.livsvarigOffentligAfpListe?.length || visKunLivsvarigAfpBeskrivelse
-				? {
-						beskrivelse: getLivsvarigAfpBrevBeskrivelse({
-							harVedtakAP,
-							harVedtakLivsvarigAfp,
-							tpOrdningNavn: result.livsvarigAfpTpOrdningNavn,
-						}),
-						beloep:
-							livsvarigOffentligAfp && !visKunLivsvarigAfpBeskrivelse
-								? {
-										...livsvarigOffentligAfp,
-										maanedligBeloep: livsvarigOffentligAfp.maanedligBeloep ?? 0,
-									}
-								: null,
-					}
-				: null,
+		afpOffentligLivsvarig: livsvarigOffentligAfp
+			? {
+					beskrivelse: getLivsvarigAfpBrevBeskrivelse({
+						harVedtakAP,
+						harVedtakLivsvarigAfp,
+						tpOrdningNavn: result.livsvarigAfpTpOrdningNavn,
+					}),
+					beloep: {
+						...livsvarigOffentligAfp,
+						maanedligBeloep: livsvarigOffentligAfp.maanedligBeloep ?? 0,
+					},
+				}
+			: null,
 		afpOffentligTidsbegrenset: result.tidsbegrensetOffentligAfp
 			? {
 					...result.tidsbegrensetOffentligAfp,

@@ -3189,7 +3189,7 @@ export interface components {
 			pensjonsgivendeInntekt: number
 		}
 		LagreAfpOffentligLivsvarigSimuleringDto: {
-			beloep?: components['schemas']['LagreLivsvarigOffentligAfpDto'] | null
+			beloep: components['schemas']['LagreLivsvarigOffentligAfpDto']
 			beskrivelse?: string | null
 		}
 		LagreAfpPrivatSimuleringDto: {
@@ -3374,6 +3374,8 @@ export interface components {
 				| 'BEREGNER_AFP_PRIVAT'
 				| 'BEREGNER_MED_GJENLEVENDERETT'
 				| 'HAR_UFOERETRYGD'
+				| 'HAR_UTENLANDSOPPHOLD'
+				| 'HAR_VEDTAK_UTENLANDSOPPHOLD'
 				| 'HAR_GJENLEVENDE_ELLER_OMSTILLINGSSTOENAD'
 			)[]
 			simulererEndringMedAfpPrivat: boolean

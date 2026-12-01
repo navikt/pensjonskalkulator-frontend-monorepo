@@ -54,6 +54,35 @@ describe('getVedtakStatus', () => {
 		}
 	)
 
+	test.each([50, 100])(
+		'viser %s prosent uføretrygd og livsvarig AFP med skilletegn',
+		(ufoeretrygdgrad) => {
+			expect(
+				getVedtakStatus({ harVedtak: true, ufoeretrygdgrad }, undefined, {
+					harLivsvarigOffentligAfp: true,
+				})
+			).toBe(
+				`${ufoeretrygdgrad} % uføretrygd / Livsvarig AFP i offentlig sektor`
+			)
+		}
+	)
+
+	test('viser uføretrygd, fremtidig AP og livsvarig AFP med skilletegn', () => {
+		expect(
+			getVedtakStatus(
+				{
+					harVedtak: true,
+					ufoeretrygdgrad: 50,
+					fremtidigAlderspensjon: { grad: 100, fom: '2027-01-01' },
+				},
+				undefined,
+				{ harLivsvarigOffentligAfp: true }
+			)
+		).toBe(
+			'50 % uføretrygd / 100 % alderspensjon fra 01.01.2027 / Livsvarig AFP i offentlig sektor'
+		)
+	})
+
 	test('viser fremtidig AP sammen med livsvarig AFP', () => {
 		expect(
 			getVedtakStatus(
