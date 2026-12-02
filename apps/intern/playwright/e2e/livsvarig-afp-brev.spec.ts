@@ -19,6 +19,14 @@ const foersteUtbetaling = {
 	maanedligBeloep: 8347,
 	aarligBeloep: 100164,
 }
+const loependeAlderspensjon = {
+	grad: 20,
+	fom: '2025-05-01',
+	uttaksgradFom: '2025-05-01',
+	sivilstatus: 'UGIFT',
+	harGjenlevenderett: false,
+	harUtenlandsopphold: false,
+}
 
 test.describe('Livsvarig AFP i brev', () => {
 	for (const beloep of [0, 8347]) {
@@ -32,12 +40,7 @@ test.describe('Livsvarig AFP i brev', () => {
 			await mockApi(page, API_URLS.VEDTAK, MOCK_FILES.VEDTAK_UTEN_VEDTAK, {
 				harVedtak: true,
 				loependeAlderspensjon: {
-					grad: 20,
-					fom: '2025-05-01',
-					uttaksgradFom: '2025-05-01',
-					sivilstatus: 'UGIFT',
-					harGjenlevenderett: false,
-					harUtenlandsopphold: false,
+					...loependeAlderspensjon,
 					livsvarigOffentligAfpMaanedsbeloep: beloep,
 				},
 			})
@@ -64,12 +67,7 @@ test.describe('Livsvarig AFP i brev', () => {
 		await mockApi(page, API_URLS.VEDTAK, MOCK_FILES.VEDTAK_UTEN_VEDTAK, {
 			harVedtak: true,
 			loependeAlderspensjon: {
-				grad: 20,
-				fom: '2025-05-01',
-				uttaksgradFom: '2025-05-01',
-				sivilstatus: 'UGIFT',
-				harGjenlevenderett: false,
-				harUtenlandsopphold: false,
+				...loependeAlderspensjon,
 				livsvarigOffentligAfpMaanedsbeloep: 0,
 			},
 		})
@@ -149,13 +147,9 @@ test.describe('Livsvarig AFP i brev', () => {
 					json: { enhetListe: [{ id: '1234', navn: 'Testenhet' }] },
 				})
 			)
-			await page.route('**/api/v1/har-livsvarig-offentlig-afp', (route) =>
-				route.fulfill({
-					json: {
-						harLivsvarigOffentligAfp: scenario.harVedtakLivsvarigAFP,
-					},
-				})
-			)
+			await mockApi(page, API_URLS.LIVSVARIG_AFP_STATUS, undefined, {
+				harLivsvarigOffentligAfp: scenario.harVedtakLivsvarigAFP,
+			})
 			await mockApi(page, API_URLS.LIVSVARIG_AFP_BELOEP, undefined, {
 				afpInnvilget: true,
 				tpOrdningNavn: 'KLP',

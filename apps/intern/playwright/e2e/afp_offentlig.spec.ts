@@ -209,9 +209,9 @@ test.describe('AFP Offentlig', () => {
 			harVedtak: true,
 			ufoeretrygdgrad: 100,
 		})
-		await page.route('**/api/v1/har-livsvarig-offentlig-afp', (route) =>
-			route.fulfill({ status: 200, json: { harLivsvarigOffentligAfp: false } })
-		)
+		await mockApi(page, API_URLS.LIVSVARIG_AFP_STATUS, undefined, {
+			harLivsvarigOffentligAfp: false,
+		})
 		await navigateToApp(page)
 		await page.getByTestId('afp').getByLabel('Ja, offentlig').check()
 
@@ -233,12 +233,9 @@ test.describe('AFP Offentlig', () => {
 				page,
 			}) => {
 				await setupDefaultMocks(page)
-				await page.route('**/api/v1/har-livsvarig-offentlig-afp', (route) =>
-					route.fulfill({
-						status: 200,
-						json: { harLivsvarigOffentligAfp },
-					})
-				)
+				await mockApi(page, API_URLS.LIVSVARIG_AFP_STATUS, undefined, {
+					harLivsvarigOffentligAfp,
+				})
 				await page.route(API_URLS.SANITY, (route) =>
 					route.fulfill({
 						status: 200,
@@ -267,7 +264,7 @@ test.describe('AFP Offentlig', () => {
 						'Brukeren har livsvarig AFP i offentlig sektor fra tjenestepensjonsordning.',
 						{ exact: true }
 					)
-				).toHaveCount(harLivsvarigOffentligAfp === true ? 1 : 0)
+				).toHaveCount(harLivsvarigOffentligAfp ? 1 : 0)
 				await expect(
 					page.getByText(
 						'Brukeren har livsvarig AFP i offentlig sektor. Beløpet vil inkluderes i vilkårsprøvingen av alderspensjon.',
@@ -276,17 +273,17 @@ test.describe('AFP Offentlig', () => {
 				).toHaveCount(0)
 				await expect(
 					page.getByRole('heading', { name: 'AFP', exact: true })
-				).toHaveCount(harLivsvarigOffentligAfp === true ? 1 : 0)
+				).toHaveCount(harLivsvarigOffentligAfp ? 1 : 0)
 				await expect(page.getByTestId('afp')).toHaveCount(1)
 				await expect(
 					page.getByRole('radiogroup', {
 						name: 'Skal AFP-beløp hentes i beregningen?',
 					})
-				).toHaveCount(harLivsvarigOffentligAfp === true ? 1 : 0)
+				).toHaveCount(harLivsvarigOffentligAfp ? 1 : 0)
 				const alert = page.getByTestId('beregning.livsvarig-AFP-forvaltes-ikke')
 				await expect(alert).toHaveCount(0)
 
-				if (harLivsvarigOffentligAfp === true) {
+				if (harLivsvarigOffentligAfp) {
 					const heading = page.getByRole('heading', {
 						name: 'AFP',
 						exact: true,
@@ -299,9 +296,6 @@ test.describe('AFP Offentlig', () => {
 								element.getBoundingClientRect().bottom
 						)
 					).toBe(8)
-				}
-
-				if (harLivsvarigOffentligAfp === true) {
 					await expect
 						.poll(() =>
 							page
@@ -335,16 +329,11 @@ test.describe('AFP Offentlig', () => {
 							.check()
 						await expect(alert).toHaveCount(valg === 'Ja' ? 1 : 0)
 					}
-				}
-
-				if (harLivsvarigOffentligAfp === false) {
+				} else {
 					await page.getByTestId('beregn-button').click()
 					await expect(
 						page.getByTestId('afp').getByText('Velg om AFP skal inkluderes.')
 					).toBeVisible()
-				}
-
-				if (harLivsvarigOffentligAfp !== true) {
 					for (const valg of ['Ja, offentlig', 'Ja, privat', 'Nei']) {
 						await page.getByTestId('afp').getByLabel(valg).check()
 						await expect(alert).toHaveCount(valg === 'Ja, offentlig' ? 1 : 0)
@@ -375,12 +364,9 @@ test.describe('AFP Offentlig', () => {
 						livsvarigOffentligAfpMaanedsbeloep: beloep,
 					},
 				})
-				await page.route('**/api/v1/har-livsvarig-offentlig-afp', (route) =>
-					route.fulfill({
-						status: 200,
-						json: { harLivsvarigOffentligAfp: true },
-					})
-				)
+				await mockApi(page, API_URLS.LIVSVARIG_AFP_STATUS, undefined, {
+					harLivsvarigOffentligAfp: true,
+				})
 
 				await navigateToApp(page)
 
@@ -407,12 +393,9 @@ test.describe('AFP Offentlig', () => {
 				page,
 			}) => {
 				await setupDefaultMocks(page)
-				await page.route('**/api/v1/har-livsvarig-offentlig-afp', (route) =>
-					route.fulfill({
-						status: 200,
-						json: { harLivsvarigOffentligAfp: true },
-					})
-				)
+				await mockApi(page, API_URLS.LIVSVARIG_AFP_STATUS, undefined, {
+					harLivsvarigOffentligAfp: true,
+				})
 				await mockApi(page, API_URLS.LIVSVARIG_AFP_BELOEP, undefined, {
 					afpInnvilget: true,
 					virkningFom: '2027-01-01',
@@ -503,12 +486,9 @@ test.describe('AFP Offentlig', () => {
 					},
 				})
 			})
-			await page.route('**/api/v1/har-livsvarig-offentlig-afp', (route) =>
-				route.fulfill({
-					status: 200,
-					json: { harLivsvarigOffentligAfp: true },
-				})
-			)
+			await mockApi(page, API_URLS.LIVSVARIG_AFP_STATUS, undefined, {
+				harLivsvarigOffentligAfp: true,
+			})
 			const capture = await setupSimuleringMockWithCapture(page, {
 				livsvarigOffentligAfpListe: [
 					{ alderAar: 65, maanedligBeloep: 8347, aarligBeloep: 100164 },
@@ -582,9 +562,9 @@ test.describe('AFP Offentlig', () => {
 			page,
 		}) => {
 			await setupDefaultMocks(page)
-			await page.route('**/api/v1/har-livsvarig-offentlig-afp', (route) =>
-				route.fulfill({ json: { harLivsvarigOffentligAfp: true } })
-			)
+			await mockApi(page, API_URLS.LIVSVARIG_AFP_STATUS, undefined, {
+				harLivsvarigOffentligAfp: true,
+			})
 			await page.route(API_URLS.LIVSVARIG_AFP_BELOEP, (route) =>
 				route.fulfill({ status: 503, json: { message: 'Utilgjengelig' } })
 			)
@@ -650,8 +630,18 @@ test.describe('AFP Offentlig', () => {
 				.toBe('ALDERSPENSJON_MED_LIVSVARIG_OFFENTLIG_AFP')
 			const gradert = page.getByTestId('beregning-section-gradert')
 			const helt = page.getByTestId('beregning-section-helt')
-			await expect(gradert.getByText('50 % alderspensjon')).toBeVisible()
-			await expect(helt.getByText('100 % alderspensjon')).toBeVisible()
+			await expect(
+				gradert.getByRole('columnheader', {
+					name: '50 % alderspensjon',
+					exact: true,
+				})
+			).toBeVisible()
+			await expect(
+				helt.getByRole('columnheader', {
+					name: '100 % alderspensjon',
+					exact: true,
+				})
+			).toBeVisible()
 			await expect(
 				page.getByText('AFP i offentlig sektor', { exact: true })
 			).toHaveCount(2)
@@ -826,7 +816,8 @@ test.describe('AFP Offentlig', () => {
 					).toContainText('8 500')
 					await expect(section.getByText('AFP i privat sektor')).toHaveCount(0)
 					await expect(
-						section.getByText(`${scenario.apGrad} % alderspensjon`, {
+						section.getByRole('columnheader', {
+							name: `${scenario.apGrad} % alderspensjon`,
 							exact: true,
 						})
 					).toBeVisible()

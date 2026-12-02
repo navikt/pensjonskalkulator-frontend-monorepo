@@ -11,26 +11,33 @@ import {
 	mapInnvilgetLivsvarigAfp,
 } from './mapBeregningParams'
 
+const vedtak = {
+	harVedtak: true,
+	loependeAlderspensjon: {
+		grad: 100,
+		fom: '2029-01-01',
+		uttaksgradFom: '2029-01-01',
+		sivilstatus: 'UGIFT',
+		harGjenlevenderett: false,
+		harUtenlandsopphold: false,
+	},
+	fremtidigAlderspensjon: {
+		grad: 100,
+		fom: '2031-01-01',
+		livsvarigOffentligAfpMaanedsbeloep: 9000,
+	},
+} satisfies Vedtak
+
 describe('getLivsvarigAfpBeloep', () => {
 	test.each([undefined, null, 0, 8347])(
 		'returnerer beløp %s fra løpende vedtak',
 		(beloep) => {
 			expect(
 				getLivsvarigAfpBeloep({
-					harVedtak: true,
+					...vedtak,
 					loependeAlderspensjon: {
-						grad: 100,
-						fom: '2029-01-01',
-						uttaksgradFom: '2029-01-01',
-						sivilstatus: 'UGIFT',
-						harGjenlevenderett: false,
-						harUtenlandsopphold: false,
+						...vedtak.loependeAlderspensjon,
 						livsvarigOffentligAfpMaanedsbeloep: beloep,
-					},
-					fremtidigAlderspensjon: {
-						grad: 100,
-						fom: '2031-01-01',
-						livsvarigOffentligAfpMaanedsbeloep: 9000,
 					},
 				})
 			).toBe(beloep ?? undefined)
@@ -124,29 +131,18 @@ describe('simuleringstype for offentlig AFP', () => {
 	test.each([8347, 0])(
 		'bruker månedlig AFP-beløp %s fra løpende vedtak',
 		(beloep) => {
-			const vedtak: Vedtak = {
-				harVedtak: true,
-				loependeAlderspensjon: {
-					grad: 100,
-					fom: '2029-01-01',
-					uttaksgradFom: '2029-01-01',
-					sivilstatus: 'UGIFT',
-					harGjenlevenderett: false,
-					harUtenlandsopphold: false,
-					livsvarigOffentligAfpMaanedsbeloep: beloep,
-				},
-				fremtidigAlderspensjon: {
-					grad: 100,
-					fom: '2031-01-01',
-					livsvarigOffentligAfpMaanedsbeloep: 9000,
-				},
-			}
 			const request = mapBeregningParamsToRequest(
 				{ ...defaultBeregningFormData, afp: 'ja_offentlig', endringAP: true },
 				false,
 				person,
 				undefined,
-				vedtak
+				{
+					...vedtak,
+					loependeAlderspensjon: {
+						...vedtak.loependeAlderspensjon,
+						livsvarigOffentligAfpMaanedsbeloep: beloep,
+					},
+				}
 			)
 
 			expect(request.offentligAfp?.innvilgetLivsvarigAfpListe).toEqual([
@@ -174,9 +170,21 @@ describe('simuleringstype for offentlig AFP', () => {
 		expect(request.offentligAfp).toBeUndefined()
 	})
 
-	test.each([false, true])(
-		'velger simuleringstype for ja/nei til AFP med endringAP %s',
-		(endringAP) => {
+	test.each([
+		{
+			endringAP: false,
+			simuleringstypeMedAfp: 'ALDERSPENSJON_MED_LIVSVARIG_OFFENTLIG_AFP',
+			simuleringstypeUtenAfp: 'ALDERSPENSJON',
+		},
+		{
+			endringAP: true,
+			simuleringstypeMedAfp:
+				'ENDRING_ALDERSPENSJON_MED_LIVSVARIG_OFFENTLIG_AFP',
+			simuleringstypeUtenAfp: 'ENDRING_ALDERSPENSJON',
+		},
+	])(
+		'velger simuleringstype for ja/nei til AFP med endringAP $endringAP',
+		({ endringAP, simuleringstypeMedAfp, simuleringstypeUtenAfp }) => {
 			const request = mapBeregningParamsToRequest(
 				{
 					...defaultBeregningFormData,
@@ -187,11 +195,7 @@ describe('simuleringstype for offentlig AFP', () => {
 				person
 			)
 
-			expect(request.simuleringstype).toBe(
-				endringAP
-					? 'ENDRING_ALDERSPENSJON_MED_LIVSVARIG_OFFENTLIG_AFP'
-					: 'ALDERSPENSJON_MED_LIVSVARIG_OFFENTLIG_AFP'
-			)
+			expect(request.simuleringstype).toBe(simuleringstypeMedAfp)
 			expect(request.offentligAfp).toBeUndefined()
 
 			const requestUtenAfp = mapBeregningParamsToRequest(
@@ -204,9 +208,7 @@ describe('simuleringstype for offentlig AFP', () => {
 				person
 			)
 
-			expect(requestUtenAfp.simuleringstype).toBe(
-				endringAP ? 'ENDRING_ALDERSPENSJON' : 'ALDERSPENSJON'
-			)
+			expect(requestUtenAfp.simuleringstype).toBe(simuleringstypeUtenAfp)
 		}
 	)
 

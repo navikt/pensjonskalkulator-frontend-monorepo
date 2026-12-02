@@ -47,6 +47,14 @@ describe('lagring av livsvarig offentlig AFP', () => {
 		opptjeningListe: [],
 		vilkaarsproevingsresultat: { erInnvilget: true },
 	}
+	const afpFormData = {
+		...defaultBeregningFormData,
+		afp: 'ja_offentlig' as const,
+		alderAarUttak: 65,
+		alderMdUttak: 0,
+		alderAarHeltUttak: 67,
+		alderMdHeltUttak: 0,
+	}
 
 	test.each([50, 100])(
 		'lagrer AP-tidspunkter og månedsbeløp ved %s prosent uttak med livsvarig AFP',
@@ -63,11 +71,8 @@ describe('lagring av livsvarig offentlig AFP', () => {
 				},
 				'1964-04-30',
 				{
-					...defaultBeregningFormData,
-					afp: 'ja_offentlig',
+					...afpFormData,
 					uttaksgrad,
-					alderAarUttak: 65,
-					alderMdUttak: 0,
 					alderAarHeltUttak: 68,
 					alderMdHeltUttak: 2,
 				}
@@ -135,15 +140,7 @@ describe('lagring av livsvarig offentlig AFP', () => {
 					],
 				},
 				'1964-04-30',
-				{
-					...defaultBeregningFormData,
-					afp: 'ja_offentlig',
-					uttaksgrad,
-					alderAarUttak: 65,
-					alderMdUttak: 0,
-					alderAarHeltUttak: 67,
-					alderMdHeltUttak: 0,
-				}
+				{ ...afpFormData, uttaksgrad }
 			)
 
 			const forventetUtbetaling = {
@@ -207,15 +204,7 @@ describe('lagring av livsvarig offentlig AFP', () => {
 					],
 				},
 				'1964-04-30',
-				{
-					...defaultBeregningFormData,
-					afp: 'ja_offentlig',
-					uttaksgrad: 50,
-					alderAarUttak: 65,
-					alderMdUttak: 0,
-					alderAarHeltUttak: 67,
-					alderMdHeltUttak: 0,
-				},
+				{ ...afpFormData, uttaksgrad: 50 },
 				undefined,
 				undefined,
 				undefined,
