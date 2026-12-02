@@ -190,7 +190,10 @@ test.describe('AFP', () => {
 				await expect(
 					page
 						.getByTestId('beregning-section-helt-afp')
-						.getByText('AFP i privat sektor')
+						.getByRole('columnheader', {
+							name: 'AFP i privat sektor',
+							exact: true,
+						})
 				).toBeVisible()
 			})
 
@@ -207,7 +210,10 @@ test.describe('AFP', () => {
 				await expect(
 					page
 						.getByTestId('beregning-section-helt-afp')
-						.getByText('Alderspensjon og AFP')
+						.getByRole('columnheader', {
+							name: 'Alderspensjon og AFP',
+							exact: true,
+						})
 				).toBeVisible()
 			})
 

@@ -83,7 +83,11 @@ describe('BeregningSection med privat AFP', () => {
 				/>
 			)
 
-			expect(screen.getByText('AFP i privat sektor')).toBeVisible()
+			expect(
+				screen.getByRole('columnheader', {
+					name: 'AFP i privat sektor',
+				})
+			).toBeVisible()
 			expect(
 				screen.queryByText('AFP i offentlig sektor')
 			).not.toBeInTheDocument()
@@ -156,8 +160,16 @@ describe('BeregningSection med livsvarig offentlig AFP', () => {
 				/>
 			)
 
-			expect(screen.getByText(`${grad} % alderspensjon`)).toBeVisible()
-			expect(screen.getByText('AFP i offentlig sektor')).toBeVisible()
+			expect(
+				screen.getByRole('columnheader', {
+					name: `${grad} % alderspensjon`,
+				})
+			).toBeVisible()
+			expect(
+				screen.getByRole('columnheader', {
+					name: 'AFP i offentlig sektor',
+				})
+			).toBeVisible()
 			expect(screen.getByRole('row', { name: /Sum AFP/ })).toHaveTextContent(
 				afp
 			)
@@ -293,7 +305,11 @@ describe('AfpBeregningSection', () => {
 		)
 
 		expect(screen.getByText('Grunnpensjon')).toBeVisible()
-		expect(screen.getByText('Opptjening AFP i offentlig sektor')).toBeVisible()
+		expect(
+			screen.getByRole('columnheader', {
+				name: 'Opptjening AFP i offentlig sektor',
+			})
+		).toBeVisible()
 		expect(screen.getByText(/Sum redusert pga./)).toBeVisible()
 		expect(screen.queryByText('Livsvarig AFP')).not.toBeInTheDocument()
 		expect(

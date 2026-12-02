@@ -643,7 +643,10 @@ test.describe('AFP Offentlig', () => {
 				})
 			).toBeVisible()
 			await expect(
-				page.getByText('AFP i offentlig sektor', { exact: true })
+				page.getByRole('columnheader', {
+					name: 'AFP i offentlig sektor',
+					exact: true,
+				})
 			).toHaveCount(2)
 			await expect(
 				gradert.getByRole('row', { name: /Livsvarig AFP/ })
@@ -683,7 +686,10 @@ test.describe('AFP Offentlig', () => {
 			await page.getByTestId('afp').getByLabel('Nei').check()
 			await page.getByTestId('beregn-button').click()
 			await expect(
-				page.getByText('AFP i offentlig sektor', { exact: true })
+				page.getByRole('columnheader', {
+					name: 'AFP i offentlig sektor',
+					exact: true,
+				})
 			).toHaveCount(0)
 			await expect(
 				page.getByTestId('beregning-section-offentlig-afp')

@@ -22,7 +22,7 @@ describe('lagring av livsvarig offentlig AFP', () => {
 		'AFP-beløpet er hentet fra KLP. I beregningen av alderspensjon er livsvarig AFP tatt med fordi den kan ha betydning for når og hvordan alderspensjonen tas ut. Nav er ikke ansvarlig for beløpene som er hentet fra andre.'
 	const beggeVedtakBeskrivelse =
 		'I beregningen av alderspensjon er livsvarig AFP tatt med fordi den kan ha betydning for når og hvordan alderspensjonen tas ut. AFP-beløpet ble hentet fra tjenestepensjonsordningen din ved saksbehandling av alderspensjonen din.'
-	const apVedtak: Vedtak = {
+	const apVedtak = {
 		harVedtak: true,
 		loependeAlderspensjon: {
 			grad: 100,
@@ -32,7 +32,7 @@ describe('lagring av livsvarig offentlig AFP', () => {
 			harGjenlevenderett: false,
 			harUtenlandsopphold: false,
 		},
-	}
+	} satisfies Vedtak
 	const fremtidigApVedtak: Vedtak = {
 		harVedtak: true,
 		fremtidigAlderspensjon: { grad: 100, fom: '2031-05-01' },
@@ -183,21 +183,46 @@ describe('lagring av livsvarig offentlig AFP', () => {
 			navn: 'AP- og AFP-vedtak',
 			vedtak: apVedtak,
 			harLivsvarigOffentligAfp: true,
-			beskrivelse: beggeVedtakBeskrivelse,
+			beskrivelse: hentetBeskrivelse,
 		},
 		{
 			navn: 'fremtidig AP- og AFP-vedtak',
 			vedtak: fremtidigApVedtak,
 			harLivsvarigOffentligAfp: true,
-			beskrivelse: beggeVedtakBeskrivelse,
+			beskrivelse: hentetBeskrivelse,
 		},
+		{
+			navn: 'AP- og AFP-vedtak med beløp fra Statens pensjonskasse',
+			vedtak: apVedtak,
+			harLivsvarigOffentligAfp: true,
+			tpOrdningNavn: 'Statens pensjonskasse',
+			beskrivelse:
+				'AFP-beløpet er hentet fra Statens pensjonskasse. I beregningen av alderspensjon er livsvarig AFP tatt med fordi den kan ha betydning for når og hvordan alderspensjonen tas ut. Nav er ikke ansvarlig for beløpene som er hentet fra andre.',
+		},
+		...[0, 8347].map((beloep) => ({
+			navn: `AP- og AFP-vedtak med AFP-beløp ${beloep} i vedtaket`,
+			vedtak: {
+				...apVedtak,
+				loependeAlderspensjon: {
+					...apVedtak.loependeAlderspensjon,
+					livsvarigOffentligAfpMaanedsbeloep: beloep,
+				},
+			},
+			harLivsvarigOffentligAfp: true,
+			beskrivelse: beggeVedtakBeskrivelse,
+		})),
 	])(
 		'lagrer riktig brevtekst og tabellgrunnlag ved $navn',
-		({ vedtak, harLivsvarigOffentligAfp, beskrivelse }) => {
+		({
+			vedtak,
+			harLivsvarigOffentligAfp,
+			beskrivelse,
+			tpOrdningNavn = 'KLP',
+		}) => {
 			const spec = mapBeregningResultToLagreSpec(
 				{
 					...result,
-					livsvarigAfpTpOrdningNavn: 'KLP',
+					livsvarigAfpTpOrdningNavn: tpOrdningNavn,
 					livsvarigOffentligAfpListe: [
 						foersteUtbetaling,
 						{ alderAar: 67, maanedligBeloep: 8500, aarligBeloep: 102000 },

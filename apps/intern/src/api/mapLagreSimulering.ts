@@ -30,6 +30,7 @@ import { getUttakInfo } from '../utils/getUttakInfo'
 import { mapMaanedligAlderspensjonForKnekkpunkter } from '../utils/mapMaanedligAlderspensjonForKnekkpunkter'
 import { selectByUttakAlder } from '../utils/selectByUttakAlder'
 import type { BeregningParams, BeregningResult } from './beregningTypes'
+import { getLivsvarigAfpBeloep } from './formConditions'
 import { mapUtenlandsperiodeListe } from './mapBeregningParams'
 
 const NORMERT_PENSJONSALDER_AAR = 67
@@ -42,13 +43,15 @@ const NORMERT_PENSJONSALDER_ALDER: Alder = {
 function getLivsvarigAfpBrevBeskrivelse({
 	harVedtakAP,
 	harVedtakLivsvarigAfp,
+	harLivsvarigAfpBeloepIVedtak,
 	tpOrdningNavn,
 }: {
 	harVedtakAP: boolean
 	harVedtakLivsvarigAfp: boolean
+	harLivsvarigAfpBeloepIVedtak: boolean
 	tpOrdningNavn?: string | null
 }): string {
-	if (harVedtakAP && harVedtakLivsvarigAfp) {
+	if (harVedtakAP && harVedtakLivsvarigAfp && harLivsvarigAfpBeloepIVedtak) {
 		return 'I beregningen av alderspensjon er livsvarig AFP tatt med fordi den kan ha betydning for når og hvordan alderspensjonen tas ut. AFP-beløpet ble hentet fra tjenestepensjonsordningen din ved saksbehandling av alderspensjonen din.'
 	}
 	if (harVedtakLivsvarigAfp) {
@@ -350,6 +353,7 @@ export function mapBeregningResultToLagreSpec(
 					beskrivelse: getLivsvarigAfpBrevBeskrivelse({
 						harVedtakAP,
 						harVedtakLivsvarigAfp,
+						harLivsvarigAfpBeloepIVedtak: getLivsvarigAfpBeloep(vedtak) != null,
 						tpOrdningNavn: result.livsvarigAfpTpOrdningNavn,
 					}),
 					beloep: {

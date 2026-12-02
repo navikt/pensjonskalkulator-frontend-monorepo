@@ -12,8 +12,8 @@ const estimertBeskrivelse =
 	'AFP-beløpet er estimert av Nav og er ikke en bekreftelse av rett til AFP. I beregningen av alderspensjon er livsvarig AFP tatt med fordi den kan ha betydning for når og hvordan alderspensjonen tas ut. Det er tjenestepensjonsordningen din som beregner og vurderer retten til AFP.'
 const hentetBeskrivelse =
 	'AFP-beløpet er hentet fra KLP. I beregningen av alderspensjon er livsvarig AFP tatt med fordi den kan ha betydning for når og hvordan alderspensjonen tas ut. Nav er ikke ansvarlig for beløpene som er hentet fra andre.'
-const beggeVedtakBeskrivelse =
-	'I beregningen av alderspensjon er livsvarig AFP tatt med fordi den kan ha betydning for når og hvordan alderspensjonen tas ut. AFP-beløpet ble hentet fra tjenestepensjonsordningen din ved saksbehandling av alderspensjonen din.'
+const spkBeskrivelse =
+	'AFP-beløpet er hentet fra Statens pensjonskasse. I beregningen av alderspensjon er livsvarig AFP tatt med fordi den kan ha betydning for når og hvordan alderspensjonen tas ut. Nav er ikke ansvarlig for beløpene som er hentet fra andre.'
 const foersteUtbetaling = {
 	alderAar: 65,
 	maanedligBeloep: 8347,
@@ -113,25 +113,29 @@ test.describe('Livsvarig AFP i brev', () => {
 			navn: 'ingen vedtak',
 			harVedtakAP: false,
 			harVedtakLivsvarigAFP: false,
+			tpOrdningNavn: 'KLP',
 			beskrivelse: estimertBeskrivelse,
 		},
 		{
 			navn: 'kun AP-vedtak',
 			harVedtakAP: true,
 			harVedtakLivsvarigAFP: false,
+			tpOrdningNavn: 'KLP',
 			beskrivelse: estimertBeskrivelse,
 		},
 		{
 			navn: 'kun AFP-vedtak',
 			harVedtakAP: false,
 			harVedtakLivsvarigAFP: true,
+			tpOrdningNavn: 'KLP',
 			beskrivelse: hentetBeskrivelse,
 		},
 		{
 			navn: 'AP- og AFP-vedtak',
 			harVedtakAP: true,
 			harVedtakLivsvarigAFP: true,
-			beskrivelse: beggeVedtakBeskrivelse,
+			tpOrdningNavn: 'Statens pensjonskasse',
+			beskrivelse: spkBeskrivelse,
 		},
 	]) {
 		test(`sender riktig brevtekst og AFP-beløp ved uttaksalder ved ${scenario.navn}`, async ({
@@ -152,7 +156,7 @@ test.describe('Livsvarig AFP i brev', () => {
 			})
 			await mockApi(page, API_URLS.LIVSVARIG_AFP_BELOEP, undefined, {
 				afpInnvilget: true,
-				tpOrdningNavn: 'KLP',
+				tpOrdningNavn: scenario.tpOrdningNavn,
 				virkningFom: '2027-01-01',
 				maanedligBeloepListe: [
 					{ virkningFom: '2029-01-01', beloep: 8347 },
@@ -229,7 +233,9 @@ test.describe('Livsvarig AFP i brev', () => {
 				await expect(
 					page
 						.getByTestId('beregning-section-gradert')
-						.getByText('AFP-beløpet er hentet fra KLP.', { exact: true })
+						.getByText(`AFP-beløpet er hentet fra ${scenario.tpOrdningNavn}.`, {
+							exact: true,
+						})
 				).toBeVisible()
 			}
 
