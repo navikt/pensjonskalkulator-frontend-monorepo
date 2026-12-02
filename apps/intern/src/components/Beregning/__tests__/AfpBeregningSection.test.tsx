@@ -123,11 +123,9 @@ describe('BeregningSection med livsvarig offentlig AFP', () => {
 			)
 
 			if (tekst) {
-				const table = screen
-					.getByRole('columnheader', {
-						name: 'Opptjening alderspensjon etter kapittel 20',
-					})
-					.closest('table')!
+				const table = screen.getByRole('table', {
+					name: 'Opptjening alderspensjon etter kapittel 20',
+				})
 				expect(
 					within(table).getByRole('row', {
 						name: `AFP påvirket vilkårsprøving ${tekst}`,
@@ -306,7 +304,7 @@ describe('AfpBeregningSection', () => {
 
 		expect(screen.getByText('Grunnpensjon')).toBeVisible()
 		expect(
-			screen.getByRole('columnheader', {
+			screen.getByRole('table', {
 				name: 'Opptjening AFP i offentlig sektor',
 			})
 		).toBeVisible()
