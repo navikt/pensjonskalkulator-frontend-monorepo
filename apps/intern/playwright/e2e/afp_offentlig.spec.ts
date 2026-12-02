@@ -365,33 +365,39 @@ test.describe('AFP Offentlig', () => {
 			})
 		}
 
-		test('beholder teksten om vilkaarsproeving naar brukeren har baade AP-vedtak og livsvarig AFP', async ({
-			page,
-		}) => {
-			await setupDefaultMocks(page)
-			await mockApi(page, API_URLS.VEDTAK, MOCK_FILES.VEDTAK)
-			await page.route('**/api/v1/har-livsvarig-offentlig-afp', (route) =>
-				route.fulfill({
-					status: 200,
-					json: { harLivsvarigOffentligAfp: true },
+		for (const beloep of [null, 0, 8347]) {
+			test(`viser AFP-tekst ved AP-vedtak og AFP-beløp ${beloep}`, async ({
+				page,
+			}) => {
+				await setupDefaultMocks(page)
+				await mockApi(page, API_URLS.VEDTAK, MOCK_FILES.VEDTAK, {
+					loependeAlderspensjon: {
+						livsvarigOffentligAfpMaanedsbeloep: beloep,
+					},
 				})
-			)
-
-			await navigateToApp(page)
-
-			await expect(
-				page.getByText(
-					'Brukeren har livsvarig AFP i offentlig sektor. Beløpet vil inkluderes i vilkårsprøvingen av alderspensjon.',
-					{ exact: true }
+				await page.route('**/api/v1/har-livsvarig-offentlig-afp', (route) =>
+					route.fulfill({
+						status: 200,
+						json: { harLivsvarigOffentligAfp: true },
+					})
 				)
-			).toBeVisible()
-			await expect(
-				page.getByText(
-					'Brukeren har livsvarig AFP i offentlig sektor fra tjenestepensjonsordning.',
-					{ exact: true }
-				)
-			).toHaveCount(0)
-		})
+
+				await navigateToApp(page)
+
+				await expect(
+					page.getByText(
+						'Brukeren har livsvarig AFP i offentlig sektor. Beløpet vil inkluderes i vilkårsprøvingen av alderspensjon.',
+						{ exact: true }
+					)
+				).toHaveCount(beloep === null ? 0 : 1)
+				await expect(
+					page.getByText(
+						'Brukeren har livsvarig AFP i offentlig sektor fra tjenestepensjonsordning.',
+						{ exact: true }
+					)
+				).toHaveCount(beloep === null ? 1 : 0)
+			})
+		}
 
 		for (const { maanedligBeloep, forventetBeloep } of [
 			{ maanedligBeloep: 8347, forventetBeloep: '8 347' },
@@ -694,7 +700,7 @@ test.describe('AFP Offentlig', () => {
 			).toHaveCount(0)
 		})
 
-		test('bruker første AFP-beløp som fallback ved gradert, helt og normert uttak', async ({
+		test('bruker ikke AFP-beløp fra en annen alder ved gradert, helt og normert uttak', async ({
 			page,
 		}) => {
 			await setupDefaultMocks(page)
@@ -730,10 +736,13 @@ test.describe('AFP Offentlig', () => {
 
 			for (const section of ['gradert', 'helt', 'gradert-67']) {
 				await expect(
+					page.getByTestId(`beregning-section-${section}`)
+				).toBeVisible()
+				await expect(
 					page
 						.getByTestId(`beregning-section-${section}`)
 						.getByRole('row', { name: /Livsvarig AFP/ })
-				).toContainText('8 347')
+				).toHaveCount(0)
 			}
 		})
 

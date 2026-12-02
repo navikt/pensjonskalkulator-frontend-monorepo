@@ -423,12 +423,11 @@ export const BeregningForm = () => {
 			maaneder: alderMdHeltUttak ?? alderMdUttak,
 		})
 
-	const livsvarigAFPText =
-		erEndring && harVedtakLivsvarigAFP
-			? harLivsvarigAfpBeloepIVedtak
-				? 'Brukeren har livsvarig AFP i offentlig sektor. Beløpet vil inkluderes i vilkårsprøvingen av alderspensjon.'
-				: 'Brukeren har livsvarig AFP i offentlig sektor fra tjenestepensjonsordning.'
-			: ''
+	const livsvarigAFPText = harVedtakLivsvarigAFP
+		? harLivsvarigAfpBeloepIVedtak
+			? 'Brukeren har livsvarig AFP i offentlig sektor. Beløpet vil inkluderes i vilkårsprøvingen av alderspensjon.'
+			: 'Brukeren har livsvarig AFP i offentlig sektor fra tjenestepensjonsordning.'
+		: ''
 
 	const afpSporsmaal = harVedtakLivsvarigAFP ? (
 		<>
