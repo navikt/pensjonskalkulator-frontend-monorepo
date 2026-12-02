@@ -114,10 +114,7 @@ export function mapBeregningParamsToRequest(
 		erLivsvarigAfpAktuell({ foedselsdato: person?.foedselsdato, erApoteker })
 			? getLivsvarigAfpBeloep(vedtak)
 			: undefined
-	const livsvarigAfpFom =
-		vedtak?.fremtidigAlderspensjon?.livsvarigOffentligAfpMaanedsbeloep != null
-			? vedtak.fremtidigAlderspensjon.fom
-			: vedtak?.loependeAlderspensjon?.fom
+	const livsvarigAfpFom = vedtak?.loependeAlderspensjon?.fom
 
 	const harInntektVedSiden = formData.harInntektVedSidenAvUttak === true
 	const inntektVsaBeloep = harInntektVedSiden

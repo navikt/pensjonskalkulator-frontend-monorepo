@@ -425,21 +425,21 @@ export const BeregningForm = () => {
 
 	const livsvarigAFPText =
 		erEndring && harVedtakLivsvarigAFP
-			? getLivsvarigAfpBeloep(vedtak)
+			? harLivsvarigAfpBeloepIVedtak
 				? 'Brukeren har livsvarig AFP i offentlig sektor. Beløpet vil inkluderes i vilkårsprøvingen av alderspensjon.'
 				: 'Brukeren har livsvarig AFP i offentlig sektor fra tjenestepensjonsordning.'
 			: ''
 
-	const afpSporsmaal =
-		harVedtakLivsvarigAFP && !harLivsvarigAfpBeloepIVedtak ? (
-			<>
-				<VStack gap="space-24">
-					<VStack gap="space-8">
-						<Heading level="3" size="xsmall">
-							AFP
-						</Heading>
-						<BodyShort size="small">{livsvarigAFPText}</BodyShort>
-					</VStack>
+	const afpSporsmaal = harVedtakLivsvarigAFP ? (
+		<>
+			<VStack gap="space-24">
+				<VStack gap="space-8">
+					<Heading level="3" size="xsmall">
+						AFP
+					</Heading>
+					<BodyShort size="small">{livsvarigAFPText}</BodyShort>
+				</VStack>
+				{!harLivsvarigAfpBeloepIVedtak && (
 					<VStack gap="space-8">
 						<RHFRadio
 							name="afp"
@@ -458,49 +458,50 @@ export const BeregningForm = () => {
 							/>
 						)}
 					</VStack>
-				</VStack>
-				<Divider noMargin />
-			</>
-		) : (
-			!hideAfpSporsmaal && (
-				<>
-					<VStack gap="space-16">
-						<VStack gap="space-8">
-							<RHFRadio
-								name="afp"
-								legend="Skal AFP inkluderes?"
-								options={afpOptions}
-								gap="space-24"
-								testid="afp"
-								onChange={(value) => {
-									setAlertDismissed(true)
-									resetAlderVelger(value)
-								}}
-							/>
-							{afp === 'ja_offentlig' && visLivsvarigAfp && (
-								<SanityAlert
-									id="beregning.livsvarig-AFP-forvaltes-ikke"
-									className={styles.sanityAlert}
-								/>
-							)}
-						</VStack>
-						{showUTOgAFPAlert && (
+				)}
+			</VStack>
+			<Divider noMargin />
+		</>
+	) : (
+		!hideAfpSporsmaal && (
+			<>
+				<VStack gap="space-16">
+					<VStack gap="space-8">
+						<RHFRadio
+							name="afp"
+							legend="Skal AFP inkluderes?"
+							options={afpOptions}
+							gap="space-24"
+							testid="afp"
+							onChange={(value) => {
+								setAlertDismissed(true)
+								resetAlderVelger(value)
+							}}
+						/>
+						{afp === 'ja_offentlig' && visLivsvarigAfp && (
 							<SanityAlert
-								id="beregning.ufoeretrygd-med-sim-ap-og-afp-privat"
-								className={styles.sanityAlert}
-							/>
-						)}
-						{showUTOgFolketrygdBeregnetAFPAlert && (
-							<SanityAlert
-								id="beregning.ufoeretrygd-med-sim-ap-og-afp-offentlig-eller-service-beregning"
+								id="beregning.livsvarig-AFP-forvaltes-ikke"
 								className={styles.sanityAlert}
 							/>
 						)}
 					</VStack>
-					<Divider noMargin />
-				</>
-			)
+					{showUTOgAFPAlert && (
+						<SanityAlert
+							id="beregning.ufoeretrygd-med-sim-ap-og-afp-privat"
+							className={styles.sanityAlert}
+						/>
+					)}
+					{showUTOgFolketrygdBeregnetAFPAlert && (
+						<SanityAlert
+							id="beregning.ufoeretrygd-med-sim-ap-og-afp-offentlig-eller-service-beregning"
+							className={styles.sanityAlert}
+						/>
+					)}
+				</VStack>
+				<Divider noMargin />
+			</>
 		)
+	)
 
 	return (
 		<Box as="form" onSubmit={handleSubmit} className={styles.beregningForm}>

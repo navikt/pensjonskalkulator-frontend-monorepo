@@ -21,6 +21,39 @@ const foersteUtbetaling = {
 }
 
 test.describe('Livsvarig AFP i brev', () => {
+	for (const beloep of [0, 8347]) {
+		test(`viser AFP-tekst ved 20 prosent AP og AFP-beløp ${beloep}`, async ({
+			page,
+		}) => {
+			await setupDefaultMocks(page)
+			await mockApi(page, API_URLS.LIVSVARIG_AFP_STATUS, undefined, {
+				harLivsvarigOffentligAfp: true,
+			})
+			await mockApi(page, API_URLS.VEDTAK, MOCK_FILES.VEDTAK_UTEN_VEDTAK, {
+				harVedtak: true,
+				loependeAlderspensjon: {
+					grad: 20,
+					fom: '2025-05-01',
+					uttaksgradFom: '2025-05-01',
+					sivilstatus: 'UGIFT',
+					harGjenlevenderett: false,
+					harUtenlandsopphold: false,
+					livsvarigOffentligAfpMaanedsbeloep: beloep,
+				},
+			})
+			await page.goto('/?pid=encrypted-default-pid')
+			await expect(
+				page.getByText(
+					'Brukeren har livsvarig AFP i offentlig sektor. Beløpet vil inkluderes i vilkårsprøvingen av alderspensjon.',
+					{ exact: true }
+				)
+			).toBeVisible()
+			await expect(
+				page.getByText('Skal AFP-beløp hentes i beregningen?', { exact: true })
+			).toHaveCount(0)
+		})
+	}
+
 	test('bruker AFP-beløp på 0 fra vedtak uten å hente fra TP', async ({
 		page,
 	}) => {
@@ -30,9 +63,13 @@ test.describe('Livsvarig AFP i brev', () => {
 		})
 		await mockApi(page, API_URLS.VEDTAK, MOCK_FILES.VEDTAK_UTEN_VEDTAK, {
 			harVedtak: true,
-			fremtidigAlderspensjon: {
-				grad: 100,
-				fom: '2029-05-01',
+			loependeAlderspensjon: {
+				grad: 20,
+				fom: '2025-05-01',
+				uttaksgradFom: '2025-05-01',
+				sivilstatus: 'UGIFT',
+				harGjenlevenderett: false,
+				harUtenlandsopphold: false,
 				livsvarigOffentligAfpMaanedsbeloep: 0,
 			},
 		})
@@ -48,9 +85,6 @@ test.describe('Livsvarig AFP i brev', () => {
 			page,
 			withDefaults: false,
 			fields: {
-				'eps-har-pensjon': 'Nei',
-				'eps-har-inntekt-over-2g': 'Ja',
-				'har-opphold-utenfor-norge': 'Nei',
 				'inntekt-foer-uttak': '500000',
 				'alder-uttak-aar': '65',
 				'alder-uttak-md': '0',
@@ -68,7 +102,7 @@ test.describe('Livsvarig AFP i brev', () => {
 			expect.objectContaining({
 				offentligAfp: {
 					innvilgetLivsvarigAfpListe: [
-						{ aarligBruttoBeloep: 0, uttakFom: '2029-05-01' },
+						{ aarligBruttoBeloep: 0, uttakFom: '2025-05-01' },
 					],
 				},
 			})

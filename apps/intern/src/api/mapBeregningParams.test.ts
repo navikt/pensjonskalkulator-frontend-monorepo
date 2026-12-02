@@ -13,15 +13,24 @@ import {
 
 describe('getLivsvarigAfpBeloep', () => {
 	test.each([undefined, null, 0, 8347])(
-		'returnerer beløp %s fra vedtak',
+		'returnerer beløp %s fra løpende vedtak',
 		(beloep) => {
 			expect(
 				getLivsvarigAfpBeloep({
 					harVedtak: true,
-					fremtidigAlderspensjon: {
+					loependeAlderspensjon: {
 						grad: 100,
 						fom: '2029-01-01',
+						uttaksgradFom: '2029-01-01',
+						sivilstatus: 'UGIFT',
+						harGjenlevenderett: false,
+						harUtenlandsopphold: false,
 						livsvarigOffentligAfpMaanedsbeloep: beloep,
+					},
+					fremtidigAlderspensjon: {
+						grad: 100,
+						fom: '2031-01-01',
+						livsvarigOffentligAfpMaanedsbeloep: 9000,
 					},
 				})
 			).toBe(beloep ?? undefined)
@@ -112,26 +121,57 @@ const person: PersonInternV1 = {
 }
 
 describe('simuleringstype for offentlig AFP', () => {
-	test.each([8347, 0])('bruker månedlig AFP-beløp %s fra vedtak', (beloep) => {
-		const vedtak: Vedtak = {
-			harVedtak: true,
-			fremtidigAlderspensjon: {
-				grad: 100,
-				fom: '2029-01-01',
-				livsvarigOffentligAfpMaanedsbeloep: beloep,
-			},
+	test.each([8347, 0])(
+		'bruker månedlig AFP-beløp %s fra løpende vedtak',
+		(beloep) => {
+			const vedtak: Vedtak = {
+				harVedtak: true,
+				loependeAlderspensjon: {
+					grad: 100,
+					fom: '2029-01-01',
+					uttaksgradFom: '2029-01-01',
+					sivilstatus: 'UGIFT',
+					harGjenlevenderett: false,
+					harUtenlandsopphold: false,
+					livsvarigOffentligAfpMaanedsbeloep: beloep,
+				},
+				fremtidigAlderspensjon: {
+					grad: 100,
+					fom: '2031-01-01',
+					livsvarigOffentligAfpMaanedsbeloep: 9000,
+				},
+			}
+			const request = mapBeregningParamsToRequest(
+				{ ...defaultBeregningFormData, afp: 'ja_offentlig', endringAP: true },
+				false,
+				person,
+				undefined,
+				vedtak
+			)
+
+			expect(request.offentligAfp?.innvilgetLivsvarigAfpListe).toEqual([
+				{ aarligBruttoBeloep: beloep * 12, uttakFom: '2029-01-01' },
+			])
 		}
+	)
+
+	test('bruker ikke AFP-beløp fra fremtidig vedtak uten løpende vedtak', () => {
 		const request = mapBeregningParamsToRequest(
 			{ ...defaultBeregningFormData, afp: 'ja_offentlig', endringAP: true },
 			false,
 			person,
 			undefined,
-			vedtak
+			{
+				harVedtak: true,
+				fremtidigAlderspensjon: {
+					grad: 100,
+					fom: '2029-01-01',
+					livsvarigOffentligAfpMaanedsbeloep: 8347,
+				},
+			}
 		)
 
-		expect(request.offentligAfp?.innvilgetLivsvarigAfpListe).toEqual([
-			{ aarligBruttoBeloep: beloep * 12, uttakFom: '2029-01-01' },
-		])
+		expect(request.offentligAfp).toBeUndefined()
 	})
 
 	test.each([false, true])(
