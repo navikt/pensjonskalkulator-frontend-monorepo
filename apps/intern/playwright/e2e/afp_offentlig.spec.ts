@@ -742,6 +742,80 @@ test.describe('AFP Offentlig', () => {
 			}
 		})
 
+		for (const maanedligBeloep of [0, 8347]) {
+			test(`viser livsvarig AFP ${maanedligBeloep} ved 0 % AP fra 65 år og helt uttak ved 67 år`, async ({
+				page,
+			}) => {
+				await setupDefaultMocks(page)
+				await mockApi(page, API_URLS.VEDTAK, MOCK_FILES.VEDTAK, {
+					loependeAlderspensjon: {
+						sivilstatus: 'UGIFT',
+						harGjenlevenderett: false,
+						harUtenlandsopphold: false,
+					},
+				})
+				await setupSimuleringMockWithCapture(page, {
+					livsvarigOffentligAfpListe: [
+						{
+							alderAar: 65,
+							maanedligBeloep,
+							aarligBeloep: maanedligBeloep * 12,
+						},
+						{ alderAar: 67, maanedligBeloep: 8500, aarligBeloep: 102000 },
+					],
+					maanedligAlderspensjonForKnekkpunkter: {
+						vedHeltUttak: { beloep: 23333, inntektspensjonBeloep: 23333 },
+					},
+				})
+				await navigateToApp(page)
+				await fillMainFormFields({
+					page,
+					withDefaults: false,
+					fields: {
+						afp: 'Ja, offentlig',
+						'inntekt-foer-uttak': '500000',
+						'alder-uttak-aar': '65',
+						'alder-uttak-md': '0',
+						uttaksgrad: '0',
+						'har-inntekt-vsa-helt-uttak': 'Nei',
+					},
+				})
+				await page.getByTestId('inntekt-vsa-gradert-uttak').fill('0')
+				await page.getByTestId('alder-helt-uttak-aar').selectOption('67')
+				await page.getByTestId('alder-helt-uttak-md').selectOption('0')
+				await page.getByTestId('beregn-button').click()
+
+				const gradert = page.getByTestId('beregning-section-gradert')
+				await expect(
+					gradert.getByRole('heading', { name: /65 år/ })
+				).toBeVisible()
+				await expect(
+					gradert.getByRole('row', { name: /Livsvarig AFP/ })
+				).toContainText(maanedligBeloep === 0 ? '0' : '8 347')
+				await expect(
+					gradert.getByRole('columnheader', {
+						name: '0 % alderspensjon',
+						exact: true,
+					})
+				).toHaveCount(0)
+				await expect(
+					gradert.getByRole('row', { name: /Sum pensjon/ })
+				).toHaveCount(0)
+				await expect(
+					page.getByTestId('beregning-section-offentlig-afp')
+				).toHaveCount(0)
+				await expect(
+					page
+						.getByTestId('beregning-section-helt')
+						.getByRole('row', { name: /Livsvarig AFP/ })
+				).toContainText('8 500')
+				await page.getByRole('checkbox', { name: 'Vis årsbeløp' }).check()
+				await expect(
+					gradert.getByRole('row', { name: /Livsvarig AFP/ })
+				).toContainText(maanedligBeloep === 0 ? '0' : '100 164')
+			})
+		}
+
 		for (const scenario of [
 			{ uttaksgrad: '100', alder: '65', normert: 'helt', apGrad: 100 },
 			{ uttaksgrad: '50', alder: '66', normert: 'helt', apGrad: 100 },

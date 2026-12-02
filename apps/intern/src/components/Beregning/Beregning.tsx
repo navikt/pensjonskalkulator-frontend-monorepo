@@ -323,8 +323,17 @@ export const Beregning = () => {
 		aktivBeregning?.afp === 'ja_privat' ||
 		aktivBeregning?.endringAfpPrivat === true
 
+	// Vis AFP ved 0 % AP, men ikke dersom den allerede vises i egen seksjon.
+	const visLivsvarigAfpVedNullUttak =
+		erUttaksgradNull &&
+		visLivsvarigOffentligAfp &&
+		livsvarigOffentligAfpVedUttak.vedGradertUttak != null &&
+		offentligAfpIEgenSeksjon === null
+
 	const visGradertUttaksseksjon =
-		Boolean(gradertMaanedligAlderspensjon) || (harAfpPrivat && erUttaksgradNull)
+		Boolean(gradertMaanedligAlderspensjon) ||
+		(erUttaksgradNull && harAfpPrivat) ||
+		visLivsvarigAfpVedNullUttak
 
 	const harAfpVedNormertPensjonsalder =
 		harAfpPrivat ||
@@ -509,7 +518,7 @@ export const Beregning = () => {
 
 							{/*
 								Gradert AP med eventuell privat eller livsvarig offentlig AFP.
-								Privat AFP vises også her ved 0 % AP-uttak.
+								Privat og livsvarig offentlig AFP vises også her ved 0 % AP-uttak.
 							*/}
 							{!erServiceberegning &&
 								visGradertUttaksseksjon &&
