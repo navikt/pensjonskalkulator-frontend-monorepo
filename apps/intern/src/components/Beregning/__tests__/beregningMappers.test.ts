@@ -15,6 +15,7 @@ describe('getLivsvarigAfpBeskrivelse', () => {
 				getLivsvarigAfpBeskrivelse({
 					harVedtakAP: true,
 					harVedtakLivsvarigAFP: false,
+					harLivsvarigAfpBeloepIVedtak: false,
 					tpOrdningNavn,
 				})
 			).toBe(
@@ -27,31 +28,47 @@ describe('getLivsvarigAfpBeskrivelse', () => {
 		{
 			harVedtakAP: false,
 			harVedtakLivsvarigAFP: false,
+			harLivsvarigAfpBeloepIVedtak: false,
 			tekst:
 				'AFP-beløpet er estimert av Nav og innebærer ikke en vurdering eller bekreftelse av rett til AFP.',
 		},
 		{
 			harVedtakAP: true,
 			harVedtakLivsvarigAFP: false,
+			harLivsvarigAfpBeloepIVedtak: false,
 			tekst: 'AFP-beløpet er hentet fra KLP.',
 		},
 		{
 			harVedtakAP: false,
 			harVedtakLivsvarigAFP: true,
+			harLivsvarigAfpBeloepIVedtak: false,
 			tekst: 'AFP-beløpet er hentet fra KLP.',
 		},
 		{
 			harVedtakAP: true,
 			harVedtakLivsvarigAFP: true,
+			harLivsvarigAfpBeloepIVedtak: true,
 			tekst: 'AFP-beløpet er hentet fra brukerens vedtak om alderspensjon.',
 		},
+		{
+			harVedtakAP: true,
+			harVedtakLivsvarigAFP: true,
+			harLivsvarigAfpBeloepIVedtak: false,
+			tekst: 'AFP-beløpet er hentet fra KLP.',
+		},
 	])(
-		'velger tekst med AP-vedtak $harVedtakAP og AFP-vedtak $harVedtakLivsvarigAFP',
-		({ harVedtakAP, harVedtakLivsvarigAFP, tekst }) => {
+		'velger tekst med AP-vedtak $harVedtakAP, AFP-vedtak $harVedtakLivsvarigAFP og AFP-beløp i vedtak $harLivsvarigAfpBeloepIVedtak',
+		({
+			harVedtakAP,
+			harVedtakLivsvarigAFP,
+			harLivsvarigAfpBeloepIVedtak,
+			tekst,
+		}) => {
 			expect(
 				getLivsvarigAfpBeskrivelse({
 					harVedtakAP,
 					harVedtakLivsvarigAFP,
+					harLivsvarigAfpBeloepIVedtak,
 					tpOrdningNavn: 'KLP',
 				})
 			).toBe(tekst)

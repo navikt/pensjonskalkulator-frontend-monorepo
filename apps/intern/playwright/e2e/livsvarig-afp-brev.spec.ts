@@ -231,11 +231,11 @@ test.describe('Livsvarig AFP i brev', () => {
 					.getByTestId('beregning-section-gradert')
 					.getByRole('row', { name: /Livsvarig AFP/ })
 			).toContainText('8 347')
-			if (scenario.harVedtakLivsvarigAFP && !scenario.harVedtakAP) {
+			if (scenario.harVedtakLivsvarigAFP) {
 				await expect(
 					page
+						.getByTestId('beregning-section-gradert')
 						.getByText('AFP-beløpet er hentet fra KLP.', { exact: true })
-						.first()
 				).toBeVisible()
 			}
 

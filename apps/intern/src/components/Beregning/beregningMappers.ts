@@ -283,15 +283,18 @@ export type ServiceberegnetAfpResult = NonNullable<
 export function getLivsvarigAfpBeskrivelse({
 	harVedtakAP,
 	harVedtakLivsvarigAFP,
+	harLivsvarigAfpBeloepIVedtak,
 	tpOrdningNavn,
 }: {
 	harVedtakAP: boolean
 	harVedtakLivsvarigAFP: boolean
+	harLivsvarigAfpBeloepIVedtak: boolean
 	tpOrdningNavn?: string | null
 }): string {
-	if (harVedtakAP && harVedtakLivsvarigAFP) {
+	if (harLivsvarigAfpBeloepIVedtak) {
 		return 'AFP-beløpet er hentet fra brukerens vedtak om alderspensjon.'
 	}
+
 	if (harVedtakAP || harVedtakLivsvarigAFP) {
 		return tpOrdningNavn?.trim()
 			? `AFP-beløpet er hentet fra ${tpOrdningNavn.trim()}.`

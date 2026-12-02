@@ -27,6 +27,7 @@ import {
 import {
 	erKap19EllerApoteker,
 	erLivsvarigAfpAktuell,
+	getLivsvarigAfpBeloep,
 } from '../../api/formConditions'
 import { mapBeregningParamsToRequest } from '../../api/mapBeregningParams'
 import { mapBeregningResultToLagreSpec } from '../../api/mapLagreSimulering'
@@ -357,6 +358,7 @@ export const Beregning = () => {
 			vedtak?.loependeAlderspensjon || vedtak?.fremtidigAlderspensjon
 		),
 		harVedtakLivsvarigAFP: Boolean(livsvarigAfp?.harLivsvarigOffentligAfp),
+		harLivsvarigAfpBeloepIVedtak: getLivsvarigAfpBeloep(vedtak) != null,
 		tpOrdningNavn: beregning.livsvarigAfpTpOrdningNavn,
 	})
 
