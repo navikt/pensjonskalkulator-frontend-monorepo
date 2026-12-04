@@ -1,4 +1,5 @@
 import type {
+	LivsvarigOffentligAFP,
 	SimuleringAfpPrivat,
 	SimuleringMaanedligAlderspensjon,
 	TidsbegrensetOffentligAFP,
@@ -187,7 +188,8 @@ export function mapOpptjeningEtterKapittel19ToRows(
 
 export function mapOpptjeningEtterKapittel20ToRows(
 	opptjening: SimuleringMaanedligAlderspensjon,
-	visAndelsbroek = true
+	visAndelsbroek = true,
+	livsvarigOffentligAfpHarBetydningForInnvilgelse?: boolean | null
 ): BeregningDetailRow[] {
 	return [
 		{
@@ -216,6 +218,11 @@ export function mapOpptjeningEtterKapittel20ToRows(
 		{
 			label: 'Trygdetid',
 			value: formatAar(opptjening.kapittel20Trygdetid),
+		},
+		{
+			label: 'AFP påvirket vilkårsprøving',
+			value: livsvarigOffentligAfpHarBetydningForInnvilgelse ? 'Ja' : 'Nei',
+			hide: livsvarigOffentligAfpHarBetydningForInnvilgelse == null,
 		},
 	]
 }
@@ -272,6 +279,42 @@ export function formatAfpTitle(aar: number, md: number): string {
 export type ServiceberegnetAfpResult = NonNullable<
 	NonNullable<BeregningResult['serviceberegnetAfp']>['beregnetAfp']
 >
+
+export function getLivsvarigAfpBeskrivelse({
+	harVedtakAP,
+	harVedtakLivsvarigAFP,
+	harLivsvarigAfpBeloepIVedtak,
+	tpOrdningNavn,
+}: {
+	harVedtakAP: boolean
+	harVedtakLivsvarigAFP: boolean
+	harLivsvarigAfpBeloepIVedtak: boolean
+	tpOrdningNavn?: string | null
+}): string {
+	if (harLivsvarigAfpBeloepIVedtak) {
+		return 'AFP-beløpet er hentet fra brukerens vedtak om alderspensjon.'
+	}
+
+	if (harVedtakAP || harVedtakLivsvarigAFP) {
+		return tpOrdningNavn?.trim()
+			? `AFP-beløpet er hentet fra ${tpOrdningNavn.trim()}.`
+			: 'AFP-beløpet er estimert av Nav og innebærer ikke en vurdering eller bekreftelse av rett til AFP.'
+	}
+	return 'AFP-beløpet er estimert av Nav og innebærer ikke en vurdering eller bekreftelse av rett til AFP.'
+}
+
+export function mapLivsvarigOffentligAfpToRows(
+	entry: LivsvarigOffentligAFP
+): BeregningTableRow[] {
+	return [
+		{
+			label: 'Livsvarig AFP',
+			value: entry.maanedligBeloep ?? 0,
+			yearlyValue: entry.aarligBeloep,
+			showWhenZero: true,
+		},
+	]
+}
 
 export function mapAfpToRows(entry: {
 	grunnpensjon: number

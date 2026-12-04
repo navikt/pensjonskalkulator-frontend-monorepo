@@ -1,7 +1,80 @@
 import type { SimuleringMaanedligAlderspensjon } from '@pensjonskalkulator-frontend-monorepo/types'
 import { describe, expect, test } from 'vitest'
 
-import { mapAfpToRows, mapAlderspensjonToRows } from '../beregningMappers'
+import {
+	getLivsvarigAfpBeskrivelse,
+	mapAfpToRows,
+	mapAlderspensjonToRows,
+} from '../beregningMappers'
+
+describe('getLivsvarigAfpBeskrivelse', () => {
+	test.each([undefined, null, '', '   '])(
+		'viser tekst om estimat når TP-navn er %s',
+		(tpOrdningNavn) => {
+			expect(
+				getLivsvarigAfpBeskrivelse({
+					harVedtakAP: true,
+					harVedtakLivsvarigAFP: false,
+					harLivsvarigAfpBeloepIVedtak: false,
+					tpOrdningNavn,
+				})
+			).toBe(
+				'AFP-beløpet er estimert av Nav og innebærer ikke en vurdering eller bekreftelse av rett til AFP.'
+			)
+		}
+	)
+
+	test.each([
+		{
+			harVedtakAP: false,
+			harVedtakLivsvarigAFP: false,
+			harLivsvarigAfpBeloepIVedtak: false,
+			tekst:
+				'AFP-beløpet er estimert av Nav og innebærer ikke en vurdering eller bekreftelse av rett til AFP.',
+		},
+		{
+			harVedtakAP: true,
+			harVedtakLivsvarigAFP: false,
+			harLivsvarigAfpBeloepIVedtak: false,
+			tekst: 'AFP-beløpet er hentet fra KLP.',
+		},
+		{
+			harVedtakAP: false,
+			harVedtakLivsvarigAFP: true,
+			harLivsvarigAfpBeloepIVedtak: false,
+			tekst: 'AFP-beløpet er hentet fra KLP.',
+		},
+		{
+			harVedtakAP: true,
+			harVedtakLivsvarigAFP: true,
+			harLivsvarigAfpBeloepIVedtak: true,
+			tekst: 'AFP-beløpet er hentet fra brukerens vedtak om alderspensjon.',
+		},
+		{
+			harVedtakAP: true,
+			harVedtakLivsvarigAFP: true,
+			harLivsvarigAfpBeloepIVedtak: false,
+			tekst: 'AFP-beløpet er hentet fra KLP.',
+		},
+	])(
+		'velger tekst med AP-vedtak $harVedtakAP, AFP-vedtak $harVedtakLivsvarigAFP og AFP-beløp i vedtak $harLivsvarigAfpBeloepIVedtak',
+		({
+			harVedtakAP,
+			harVedtakLivsvarigAFP,
+			harLivsvarigAfpBeloepIVedtak,
+			tekst,
+		}) => {
+			expect(
+				getLivsvarigAfpBeskrivelse({
+					harVedtakAP,
+					harVedtakLivsvarigAFP,
+					harLivsvarigAfpBeloepIVedtak,
+					tpOrdningNavn: 'KLP',
+				})
+			).toBe(tekst)
+		}
+	)
+})
 
 const baseEntry: SimuleringMaanedligAlderspensjon = {
 	beloep: 20000,
