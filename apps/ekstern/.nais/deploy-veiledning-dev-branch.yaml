@@ -70,6 +70,6 @@ spec:
     - name: 'ENTRA_ID_OBO_SCOPE'
       value: 'api://dev-gcp.pensjonskalkulator.pensjonskalkulator-backend/.default'
     - name: 'DETALJERT_KALKULATOR_URL'
-      value: 'https://{{ branch }}.ekstern.dev.nav.no/pensjon/kalkulator/'
+      value: 'https://pensjonskalkulator-veiledning-frontend-{{ branch }}.ansatt.dev.nav.no/pensjon/kalkulator/'
   envFrom:
     - secret: pensjonskalkulator-frontend-ekstern-unleash-api-token

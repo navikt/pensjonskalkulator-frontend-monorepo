@@ -70,6 +70,6 @@ spec:
     - name: 'ENTRA_ID_OBO_SCOPE'
       value: 'api://prod-gcp.pensjonskalkulator.pensjonskalkulator-backend/.default'
     - name: 'DETALJERT_KALKULATOR_URL'
-      value: 'https://www.nav.no/pensjon/kalkulator/'
+      value: 'https://pensjonskalkulator.ansatt.nav.no/pensjon/kalkulator/'
   envFrom:
     - secret: pensjonskalkulator-frontend-unleash-api-token
