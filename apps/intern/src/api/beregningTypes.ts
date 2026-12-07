@@ -114,6 +114,8 @@ export interface ValidationErrors {
 }
 
 export type BeregningResult = SimuleringResponseBody & {
+	livsvarigAfpBeloepFeilet?: boolean
+	livsvarigAfpOppslagFeilet?: boolean
 	livsvarigAfpTpOrdningNavn?: string | null
 }
 

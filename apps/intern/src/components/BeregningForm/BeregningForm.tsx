@@ -11,6 +11,7 @@ import {
 	getAlderPlus1Maaned,
 	isAlder67MaanedenFylt,
 	isAlderLikAnnenAlder,
+	isFoedtEtter1963,
 } from '@pensjonskalkulator-frontend-monorepo/utils/alder'
 import { DATE_ENDUSER_FORMAT } from '@pensjonskalkulator-frontend-monorepo/utils/dates'
 import clsx from 'clsx'
@@ -90,15 +91,17 @@ export const BeregningForm = () => {
 		erApoteker,
 		fnr,
 	} = useBeregningContext()
+
 	const visLivsvarigAfp = erLivsvarigAfpAktuell({
 		foedselsdato: person?.foedselsdato,
-		erApoteker,
+		erApoteker: Boolean(erApoteker),
 	})
 	const { data: grunnbeloep } = useGrunnbeloepQuery()
-	const { data: livsvarigAFP } = useLivsvarigAFPQuery({
-		fnr,
-		enabled: visLivsvarigAfp,
-	})
+	const { data: livsvarigAFP, isError: livsvarigAfpStatusFeilet } =
+		useLivsvarigAFPQuery({
+			fnr,
+			enabled: visLivsvarigAfp,
+		})
 	const dynamicGrunnbeloep: Record<string, string | number> = grunnbeloep
 		? { G: grunnbeloep.grunnbeløp }
 		: {}
@@ -166,6 +169,27 @@ export const BeregningForm = () => {
 			'epsTilgangNektAarsak',
 		] as const,
 	})
+
+	const visApotekerLivsvarigAlert =
+		erApoteker === null &&
+		isFoedtEtter1963(person?.foedselsdato) &&
+		afp === 'ja_offentlig'
+
+	const visLivsvarigAfpOppslagFeilet =
+		visLivsvarigAfp &&
+		afp === 'ja_offentlig' &&
+		(livsvarigAfpStatusFeilet || beregning?.livsvarigAfpOppslagFeilet === true)
+
+	const visLivsvarigAfpBeloepFeilet =
+		visLivsvarigAfp &&
+		afp === 'ja_offentlig' &&
+		beregning?.livsvarigAfpBeloepFeilet === true
+
+	const livsvarigAfpFeilAlertId = visLivsvarigAfpOppslagFeilet
+		? 'afp.klarte-ikke-sjekke-livsvarig'
+		: visLivsvarigAfpBeloepFeilet
+			? 'afp.klarte-ikke-hente-beløp-livsvarig'
+			: null
 
 	useEffect(() => {
 		if (
@@ -304,7 +328,7 @@ export const BeregningForm = () => {
 	const erAfpOffentlig = showAfpOffentligFields({
 		afp,
 		foedselsdato: person?.foedselsdato,
-		erApoteker,
+		erApoteker: Boolean(erApoteker),
 	})
 
 	const hideAfpSporsmaal =
@@ -376,11 +400,11 @@ export const BeregningForm = () => {
 	])
 
 	const kanVelgeServiceberegning = person?.foedselsdato
-		? erKap19EllerApoteker(person.foedselsdato, erApoteker)
+		? erKap19EllerApoteker(person.foedselsdato, Boolean(erApoteker))
 		: false
 
 	const kanVelgeOffentligAfp = person?.foedselsdato
-		? (erKap19EllerApoteker(person.foedselsdato, erApoteker) ||
+		? (erKap19EllerApoteker(person.foedselsdato, Boolean(erApoteker)) ||
 				visLivsvarigAfp) &&
 			!isAlder67MaanedenFylt(person.foedselsdato)
 		: false
@@ -452,8 +476,22 @@ export const BeregningForm = () => {
 							onChange={() => setAlertDismissed(true)}
 						/>
 						{afp === 'ja_offentlig' && (
+							<>
+								<SanityAlert
+									id="beregning.livsvarig-AFP-forvaltes-ikke"
+									className={styles.sanityAlert}
+								/>
+								{livsvarigAfpFeilAlertId && (
+									<SanityAlert
+										id={livsvarigAfpFeilAlertId}
+										className={styles.sanityAlert}
+									/>
+								)}
+							</>
+						)}
+						{visApotekerLivsvarigAlert && (
 							<SanityAlert
-								id="beregning.livsvarig-AFP-forvaltes-ikke"
+								id="apoteker.beregning-med-afp-feil"
 								className={styles.sanityAlert}
 							/>
 						)}
@@ -479,8 +517,22 @@ export const BeregningForm = () => {
 							}}
 						/>
 						{afp === 'ja_offentlig' && visLivsvarigAfp && (
+							<>
+								<SanityAlert
+									id="beregning.livsvarig-AFP-forvaltes-ikke"
+									className={styles.sanityAlert}
+								/>
+								{livsvarigAfpFeilAlertId && (
+									<SanityAlert
+										id={livsvarigAfpFeilAlertId}
+										className={styles.sanityAlert}
+									/>
+								)}
+							</>
+						)}
+						{visApotekerLivsvarigAlert && (
 							<SanityAlert
-								id="beregning.livsvarig-AFP-forvaltes-ikke"
+								id="apoteker.beregning-med-afp-feil"
 								className={styles.sanityAlert}
 							/>
 						)}
@@ -518,7 +570,7 @@ export const BeregningForm = () => {
 						person,
 						harGjenlevenderett:
 							vedtak?.loependeAlderspensjon?.harGjenlevenderett,
-						erApoteker,
+						erApoteker: Boolean(erApoteker),
 						kanBeregneMedGjenlevenderett:
 							(vedtak && vedtak.gjenlevenderett != null) ?? false,
 					}) && (
@@ -642,7 +694,10 @@ export const BeregningForm = () => {
 						{(showAlderspensjonFields(afp) || hideAfpSporsmaal) && (
 							<>
 								{(afp === 'serviceberegning' || afp === 'ja_offentlig') &&
-									erKap19EllerApoteker(person?.foedselsdato, erApoteker) &&
+									erKap19EllerApoteker(
+										person?.foedselsdato,
+										Boolean(erApoteker)
+									) &&
 									beregning?.vilkaarsproevingsresultat.erInnvilget === false &&
 									!alertDismissed && (
 										<SanityAlert

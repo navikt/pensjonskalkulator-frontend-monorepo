@@ -23,7 +23,7 @@ import {
 import { isEpsUnder67EllerDoedsdatoFoer67aar } from './utils'
 
 interface ValidateFormOptions {
-	erApoteker: boolean
+	erApoteker: boolean | null
 	foedselsdato?: string
 	erEndring?: boolean
 	hideAfpSporsmaal?: boolean
@@ -421,7 +421,7 @@ export function useFormValidation() {
 			const erAfpOffentlig = showAfpOffentligFields({
 				afp: formData.afp,
 				foedselsdato,
-				erApoteker,
+				erApoteker: Boolean(erApoteker),
 			})
 
 			validateGjenlevenderett(formData, errors)

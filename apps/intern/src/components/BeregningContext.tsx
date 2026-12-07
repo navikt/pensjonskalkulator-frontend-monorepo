@@ -60,7 +60,7 @@ interface BeregningContextValue {
 	initialInntektAar?: number
 	initialInntekt?: number
 	omstillingsstoenad: OmstillingsstoenadOgGjenlevende | undefined
-	erApoteker: boolean
+	erApoteker: boolean | null
 	submitBeregning: () => void
 	resetForm: () => void
 }
@@ -360,7 +360,7 @@ export function BeregningProvider({
 	const pendingRequest = pendingBeregning
 		? mapBeregningParamsToRequest(
 				pendingBeregning,
-				!!erApoteker,
+				Boolean(erApoteker),
 				person,
 				grunnbeloep,
 				vedtak
@@ -402,7 +402,7 @@ export function BeregningProvider({
 					initialInntektAar,
 					initialInntekt,
 					omstillingsstoenad,
-					erApoteker: !!erApoteker,
+					erApoteker: erApoteker ?? null,
 					submitBeregning,
 					resetForm,
 				}}

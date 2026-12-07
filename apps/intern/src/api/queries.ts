@@ -183,16 +183,24 @@ async function fetchLivsvarigAFP(
 	return response.json() as Promise<LivsvarigOffentligAfpStatus>
 }
 
-async function fetchLivsvarigAfpBeloep(
-	fnr: string
-): Promise<AfpOffentligLivsvarigDetaljer> {
-	const response = await fetch(`${API_BASE}/v4/tpo-livsvarig-offentlig-afp`, {
-		headers: { fnr },
-	})
-	if (!response.ok) {
-		throw await toKalkulatorError(response, 'Kunne ikke hente AFP-beløp')
+async function fetchLivsvarigAfpBeloep(fnr: string): Promise<{
+	detaljer: AfpOffentligLivsvarigDetaljer | null
+	vedtakSjekkFeilet: boolean
+}> {
+	try {
+		const response = await fetch(`${API_BASE}/v4/tpo-livsvarig-offentlig-afp`, {
+			headers: { fnr },
+		})
+		if (!response.ok) {
+			return { detaljer: null, vedtakSjekkFeilet: response.status === 503 }
+		}
+		return {
+			detaljer: (await response.json()) as AfpOffentligLivsvarigDetaljer,
+			vedtakSjekkFeilet: false,
+		}
+	} catch {
+		return { detaljer: null, vedtakSjekkFeilet: false }
 	}
-	return response.json() as Promise<AfpOffentligLivsvarigDetaljer>
 }
 
 export class EpsError extends KalkulatorError {
@@ -387,6 +395,79 @@ export function useGrunnbeloepQuery() {
 	})
 }
 
+async function buildBeregningRequestWithLivsvarigAfp(
+	fnr: string,
+	request: SimuleringRequestBody,
+	foedselsdato: string | undefined
+): Promise<{
+	beregningRequest: SimuleringRequestBody
+	livsvarigAfpOpplysninger: Pick<
+		BeregningResult,
+		| 'livsvarigAfpOppslagFeilet'
+		| 'livsvarigAfpBeloepFeilet'
+		| 'livsvarigAfpTpOrdningNavn'
+	>
+}> {
+	if (!foedselsdato) {
+		throw new Error('Fødselsdato mangler for beregning med livsvarig AFP.')
+	}
+
+	const { detaljer, vedtakSjekkFeilet } = await fetchLivsvarigAfpBeloep(fnr)
+	if (vedtakSjekkFeilet) {
+		return {
+			beregningRequest: request,
+			livsvarigAfpOpplysninger: {
+				livsvarigAfpOppslagFeilet: true,
+				livsvarigAfpBeloepFeilet: false,
+			},
+		}
+	}
+
+	let innvilgetLivsvarigAfp
+	try {
+		innvilgetLivsvarigAfp = detaljer
+			? mapInnvilgetLivsvarigAfp(
+					detaljer,
+					request.gradertUttak?.uttaksalder ?? request.heltUttak.uttaksalder,
+					foedselsdato
+				)
+			: undefined
+	} catch {
+		innvilgetLivsvarigAfp = undefined
+	}
+
+	if (innvilgetLivsvarigAfp) {
+		return {
+			beregningRequest: {
+				...request,
+				offentligAfp: {
+					...request.offentligAfp,
+					innvilgetLivsvarigAfpListe: [innvilgetLivsvarigAfp],
+				},
+			},
+			livsvarigAfpOpplysninger: {
+				livsvarigAfpTpOrdningNavn: detaljer?.tpOrdningNavn,
+			},
+		}
+	}
+
+	return {
+		beregningRequest: {
+			...request,
+			simuleringstype:
+				request.simuleringstype ===
+				'ENDRING_ALDERSPENSJON_MED_LIVSVARIG_OFFENTLIG_AFP'
+					? 'ENDRING_ALDERSPENSJON'
+					: 'ALDERSPENSJON',
+			offentligAfp: undefined,
+		},
+		livsvarigAfpOpplysninger: {
+			livsvarigAfpOppslagFeilet: false,
+			livsvarigAfpBeloepFeilet: true,
+		},
+	}
+}
+
 export function useBeregningQuery(
 	fnr: string | undefined,
 	request: SimuleringRequestBody | null,
@@ -406,32 +487,21 @@ export function useBeregningQuery(
 		queryFn:
 			fnr && request
 				? async () => {
-						if (!skalHenteLivsvarigAfpBeloep) {
-							return fetchBeregning(fnr, request)
-						}
-						if (!foedselsdato) {
-							throw new Error(
-								'Fødselsdato mangler for beregning med livsvarig AFP.'
-							)
-						}
-						const detaljer = await fetchLivsvarigAfpBeloep(fnr)
-						const beregning = await fetchBeregning(fnr, {
-							...request,
-							offentligAfp: {
-								...request.offentligAfp,
-								innvilgetLivsvarigAfpListe: [
-									mapInnvilgetLivsvarigAfp(
-										detaljer,
-										request.gradertUttak?.uttaksalder ??
-											request.heltUttak.uttaksalder,
+						const { beregningRequest, livsvarigAfpOpplysninger } =
+							skalHenteLivsvarigAfpBeloep
+								? await buildBeregningRequestWithLivsvarigAfp(
+										fnr,
+										request,
 										foedselsdato
-									),
-								],
-							},
-						})
+									)
+								: { beregningRequest: request, livsvarigAfpOpplysninger: {} }
+						const beregningsresultat = await fetchBeregning(
+							fnr,
+							beregningRequest
+						)
 						return {
-							...beregning,
-							livsvarigAfpTpOrdningNavn: detaljer.tpOrdningNavn,
+							...beregningsresultat,
+							...livsvarigAfpOpplysninger,
 						}
 					}
 				: skipToken,

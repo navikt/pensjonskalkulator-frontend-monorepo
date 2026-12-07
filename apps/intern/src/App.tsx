@@ -137,10 +137,7 @@ const AppContent = () => {
 
 	const { data: erApoteker, isLoading: isLoadingErApoteker } =
 		useErApotekerQuery(fnr)
-	const {
-		isLoading: isLoadingLivsvarigAfpStatus,
-		error: livsvarigAfpStatusError,
-	} = useLivsvarigAFPQuery({
+	const { isLoading: isLoadingLivsvarigAfpStatus } = useLivsvarigAFPQuery({
 		fnr,
 		enabled:
 			!isLoadingErApoteker &&
@@ -193,7 +190,6 @@ const AppContent = () => {
 		vedtakError ||
 		inntektError ||
 		omstillingError ||
-		livsvarigAfpStatusError ||
 		(visLagreBrevButton ? enheterError : null)
 
 	if (error) {

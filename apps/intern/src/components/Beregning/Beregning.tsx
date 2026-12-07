@@ -80,7 +80,7 @@ export const Beregning = () => {
 		fnr,
 		enabled: erLivsvarigAfpAktuell({
 			foedselsdato: person?.foedselsdato,
-			erApoteker,
+			erApoteker: Boolean(erApoteker),
 		}),
 	})
 	const { data: forbeholdInternSynlig } = useFeatureToggleQuery(
@@ -110,7 +110,7 @@ export const Beregning = () => {
 
 	const skalBeregneAfpKap19 =
 		aktivBeregning?.afp === 'ja_offentlig' &&
-		erKap19EllerApoteker(person?.foedselsdato, erApoteker)
+		erKap19EllerApoteker(person?.foedselsdato, Boolean(erApoteker))
 	const erServiceberegning = aktivBeregning?.afp === 'serviceberegning'
 	const beregnesMedGjenlevenderett =
 		aktivBeregning?.beregnMedGjenlevenderett === true
@@ -241,7 +241,10 @@ export const Beregning = () => {
 	const visLivsvarigOffentligAfp =
 		Boolean(beregning.livsvarigOffentligAfpListe?.length) &&
 		aktivBeregning?.afp === 'ja_offentlig' &&
-		erLivsvarigAfpAktuell({ foedselsdato: person?.foedselsdato, erApoteker })
+		erLivsvarigAfpAktuell({
+			foedselsdato: person?.foedselsdato,
+			erApoteker: Boolean(erApoteker),
+		})
 
 	// Livsvarig offentlig AFP kan finnes uten vedtak om AP, i motsetning til privat AFP.
 	let offentligAfpIEgenSeksjon: OffentligAfp | null = null
@@ -264,7 +267,7 @@ export const Beregning = () => {
 	const aktivRequest = aktivBeregning
 		? mapBeregningParamsToRequest(
 				aktivBeregning,
-				erApoteker,
+				Boolean(erApoteker),
 				person,
 				grunnbeloep
 			)
