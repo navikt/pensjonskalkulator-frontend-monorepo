@@ -530,12 +530,6 @@ export const BeregningForm = () => {
 								)}
 							</>
 						)}
-						{visApotekerLivsvarigAlert && (
-							<SanityAlert
-								id="apoteker.beregning-med-afp-feil"
-								className={styles.sanityAlert}
-							/>
-						)}
 					</VStack>
 					{showUTOgAFPAlert && (
 						<SanityAlert
@@ -546,6 +540,12 @@ export const BeregningForm = () => {
 					{showUTOgFolketrygdBeregnetAFPAlert && (
 						<SanityAlert
 							id="beregning.ufoeretrygd-med-sim-ap-og-afp-offentlig-eller-service-beregning"
+							className={styles.sanityAlert}
+						/>
+					)}
+					{visApotekerLivsvarigAlert && (
+						<SanityAlert
+							id="apoteker.beregning-med-afp-feil"
 							className={styles.sanityAlert}
 						/>
 					)}

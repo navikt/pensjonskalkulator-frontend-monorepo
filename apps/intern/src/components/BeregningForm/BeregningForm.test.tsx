@@ -30,7 +30,9 @@ vi.mock('../../api/queries', () => ({
 }))
 vi.mock('../BeregningContext', () => ({ useBeregningContext: vi.fn() }))
 vi.mock('../Alerts/SanityAlert', () => ({
-	SanityAlert: ({ id }: { id: string }) => <div data-testid={id} />,
+	SanityAlert: ({ id }: { id: string }) => (
+		<div role="alert" data-testid={id} />
+	),
 }))
 vi.mock('../UtenlandsOpphold/UtenlandsOpphold', () => ({
 	UtenlandsOpphold: () => null,
@@ -46,10 +48,14 @@ function TestForm({
 	oppslagFeilet,
 	beloepFeilet = false,
 	offentligAfp = true,
+	erApoteker = false,
+	ufoeretrygdgrad = 0,
 }: {
 	oppslagFeilet: boolean
 	beloepFeilet?: boolean
 	offentligAfp?: boolean
+	erApoteker?: boolean | null
+	ufoeretrygdgrad?: number
 }) {
 	const form = useForm<BeregningFormData>({
 		defaultValues: {
@@ -83,9 +89,9 @@ function TestForm({
 				nedreAldersgrense: { aar: 62, maaneder: 0 },
 			},
 		} as PersonInternV1,
-		vedtak: undefined,
+		vedtak: ufoeretrygdgrad ? { harVedtak: false, ufoeretrygdgrad } : undefined,
 		omstillingsstoenad: undefined,
-		erApoteker: false,
+		erApoteker,
 		submitBeregning: state.submitBeregning,
 		resetForm: vi.fn(),
 	})
@@ -173,6 +179,24 @@ describe('varsel ved feil i AFP-oppslag', () => {
 		expect(
 			screen.queryByTestId('afp.klarte-ikke-sjekke-livsvarig')
 		).not.toBeInTheDocument()
+	})
+
+	test('viser UT-varselet mellom formaalsvarselet og apotekervarselet', () => {
+		state.statusFeilet = false
+		state.harLivsvarigOffentligAfp = false
+		render(
+			<TestForm oppslagFeilet={false} erApoteker={null} ufoeretrygdgrad={100} />
+		)
+
+		expect(
+			screen
+				.getAllByRole('alert')
+				.map((alert) => alert.getAttribute('data-testid'))
+		).toEqual([
+			'beregning.livsvarig-AFP-forvaltes-ikke',
+			'beregning.ufoeretrygd-med-sim-ap-og-afp-privat',
+			'apoteker.beregning-med-afp-feil',
+		])
 	})
 
 	test('viser ikke varselet etter vellykket oppslag', () => {

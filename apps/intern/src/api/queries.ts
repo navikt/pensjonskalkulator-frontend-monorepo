@@ -326,6 +326,7 @@ export function useLivsvarigAFPQuery({
 		queryKey: ['livsvarig-afp-status', fnr],
 		queryFn: fnr && enabled ? () => fetchLivsvarigAFP(fnr) : skipToken,
 		retry: false,
+		retryOnMount: false,
 	})
 }
 

@@ -4,7 +4,7 @@ import { renderHook, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { afterEach, describe, expect, test, vi } from 'vitest'
 
-import { useBeregningQuery } from './queries'
+import { useBeregningQuery, useLivsvarigAFPQuery } from './queries'
 
 const request = {
 	simuleringstype: 'ALDERSPENSJON_MED_LIVSVARIG_OFFENTLIG_AFP',
@@ -35,6 +35,35 @@ function renderBeregningQuery(
 		}
 	)
 }
+
+describe('status for livsvarig AFP', () => {
+	afterEach(() => vi.unstubAllGlobals())
+
+	test('proever ikke feilet oppslag paa nytt naar skjemaet monteres', async () => {
+		const fetchMock = vi
+			.fn<typeof fetch>()
+			.mockImplementation(() =>
+				Promise.resolve(new Response(null, { status: 503 }))
+			)
+		vi.stubGlobal('fetch', fetchMock)
+		const client = new QueryClient()
+		const wrapper = ({ children }: { children: ReactNode }) => (
+			<QueryClientProvider client={client}>{children}</QueryClientProvider>
+		)
+		const useStatusQuery = () =>
+			useLivsvarigAFPQuery({ fnr: 'test-fnr', enabled: true })
+		const appQuery = renderHook(useStatusQuery, { wrapper })
+
+		await waitFor(() => expect(appQuery.result.current.isError).toBe(true))
+		expect(fetchMock).toHaveBeenCalledTimes(1)
+
+		const formQuery = renderHook(useStatusQuery, { wrapper })
+
+		expect(fetchMock).toHaveBeenCalledTimes(1)
+		expect(formQuery.result.current.isError).toBe(true)
+		expect(appQuery.result.current.isLoading).toBe(false)
+	})
+})
 
 describe('beregning med livsvarig AFP', () => {
 	afterEach(() => vi.unstubAllGlobals())
