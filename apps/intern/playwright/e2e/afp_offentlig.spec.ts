@@ -318,7 +318,8 @@ test.describe('AFP Offentlig', () => {
 							alert.evaluate(
 								(element) =>
 									element.getBoundingClientRect().top -
-									element.previousElementSibling!.getBoundingClientRect().bottom
+									element.parentElement!.previousElementSibling!.getBoundingClientRect()
+										.bottom
 							)
 						)
 						.toBe(8)
@@ -343,7 +344,7 @@ test.describe('AFP Offentlig', () => {
 									alert.evaluate(
 										(element) =>
 											element.getBoundingClientRect().top -
-											element.previousElementSibling!.getBoundingClientRect()
+											element.parentElement!.previousElementSibling!.getBoundingClientRect()
 												.bottom
 									)
 								)
@@ -558,7 +559,7 @@ test.describe('AFP Offentlig', () => {
 			).toHaveCount(0)
 		})
 
-		test('viser feil og lar bruker prøve igjen når AFP-beløp ikke kan hentes', async ({
+		test('beregner med simulert AFP når vedtakssjekken feiler og henter beløp ved ny beregning', async ({
 			page,
 		}) => {
 			await setupDefaultMocks(page)
@@ -581,15 +582,30 @@ test.describe('AFP Offentlig', () => {
 				},
 			})
 			await page.getByTestId('beregn-button').click()
-			await expect(page.getByTestId('simulering-feil')).toBeVisible()
-			expect(capture.getCapturedBody()).toBeUndefined()
+			await expect
+				.poll(() => capture.getCapturedBody()?.simuleringstype)
+				.toBe('ALDERSPENSJON_MED_LIVSVARIG_OFFENTLIG_AFP')
+			expect(
+				capture.getCapturedBody()?.offentligAfp?.innvilgetLivsvarigAfpListe
+			).toBeUndefined()
+			await expect(page.getByTestId('simulering-feil')).toHaveCount(0)
 
 			await mockApi(page, API_URLS.LIVSVARIG_AFP_BELOEP, undefined, {
 				afpInnvilget: true,
 				maanedligBeloepListe: [{ virkningFom: '2026-11-24', beloep: 0 }],
 			})
-			await page.getByTestId('simulering-feil-retry').click()
-			await expect.poll(() => capture.getCapturedBody()).toBeDefined()
+			await page.getByTestId('beregn-button').click()
+			await expect
+				.poll(
+					() =>
+						capture.getCapturedBody()?.offentligAfp?.innvilgetLivsvarigAfpListe
+				)
+				.toEqual([
+					{
+						aarligBruttoBeloep: 0,
+						uttakFom: '2026-11-24',
+					},
+				])
 			await expect(page.getByTestId('simulering-feil')).toHaveCount(0)
 		})
 

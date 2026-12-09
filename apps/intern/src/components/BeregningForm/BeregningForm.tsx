@@ -476,7 +476,7 @@ export const BeregningForm = () => {
 							onChange={() => setAlertDismissed(true)}
 						/>
 						{afp === 'ja_offentlig' && (
-							<VStack gap="space-8">
+							<VStack gap="space-16">
 								<SanityAlert
 									id="beregning.livsvarig-AFP-forvaltes-ikke"
 									className={styles.sanityAlert}
@@ -517,7 +517,7 @@ export const BeregningForm = () => {
 							}}
 						/>
 						{afp === 'ja_offentlig' && visLivsvarigAfp && (
-							<VStack gap="space-8">
+							<VStack gap="space-16">
 								<SanityAlert
 									id="beregning.livsvarig-AFP-forvaltes-ikke"
 									className={styles.sanityAlert}
