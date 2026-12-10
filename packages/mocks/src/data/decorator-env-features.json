@@ -282,11 +282,6 @@
 				"type": "localstorage"
 			},
 			{
-				"name": "SESSION_PSELV",
-				"optional": false,
-				"type": "cookie"
-			},
-			{
 				"name": "persist:root",
 				"optional": false,
 				"type": "sessionstorage"
