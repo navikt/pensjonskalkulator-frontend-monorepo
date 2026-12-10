@@ -195,7 +195,7 @@ export interface paths {
 		put?: never
 		/**
 		 * Simuler pensjon (versjon 2)
-		 * @description Lager en prognose for framtidig alderspensjon med støtte for AFP.
+		 * @description Lager en prognose for framtidig alderspensjon med støtte for AFP og kilde til AFP-beløpet.
 		 */
 		post: operations['simulerPensjon']
 		delete?: never
@@ -1811,6 +1811,11 @@ export interface components {
 			aarligBeloep: number
 			/** Format: int32 */
 			maanedligBeloep?: number | null
+			/**
+			 * @description Kilden til AFP-beløpet. NAV_ESTIMERT når simulatoren ikke oppgir kilde.
+			 * @enum {string}
+			 */
+			afpBeloepKilde: 'VEDTAK' | 'TP_ORDNING' | 'NAV_ESTIMERT'
 		}
 		SimuleringV2Alderspensjon: {
 			/**
@@ -3408,6 +3413,8 @@ export interface components {
 			/** Format: int32 */
 			afpGrad?: number | null
 			erAvkortet?: boolean | null
+			/** Format: double */
+			fremtidigePensjonspoeng?: number | null
 		}
 		LagreTrygdetidDto: {
 			/** Format: int32 */

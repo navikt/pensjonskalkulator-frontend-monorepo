@@ -35,6 +35,7 @@ const livsvarigEntry: LivsvarigOffentligAFP = {
 	alderAar: 65,
 	maanedligBeloep: 8347,
 	aarligBeloep: 100164,
+	afpBeloepKilde: 'NAV_ESTIMERT',
 }
 
 const estimertAfpBeskrivelse =

@@ -1,4 +1,7 @@
-import type { Vedtak } from '@pensjonskalkulator-frontend-monorepo/types'
+import type {
+	LivsvarigOffentligAFP,
+	Vedtak,
+} from '@pensjonskalkulator-frontend-monorepo/types'
 import { describe, expect, test } from 'vitest'
 
 import {
@@ -41,7 +44,8 @@ describe('lagring av livsvarig offentlig AFP', () => {
 		alderAar: 65,
 		maanedligBeloep: 8347,
 		aarligBeloep: 50082,
-	}
+		afpBeloepKilde: 'NAV_ESTIMERT',
+	} satisfies LivsvarigOffentligAFP
 	const result: BeregningResult = {
 		alderspensjonListe: [],
 		opptjeningListe: [],
@@ -134,9 +138,19 @@ describe('lagring av livsvarig offentlig AFP', () => {
 				{
 					...result,
 					livsvarigOffentligAfpListe: [
-						{ alderAar: 62, maanedligBeloep: 8000, aarligBeloep: 96000 },
+						{
+							...foersteUtbetaling,
+							alderAar: 62,
+							maanedligBeloep: 8000,
+							aarligBeloep: 96000,
+						},
 						utbetaling,
-						{ alderAar: 67, maanedligBeloep: 8500, aarligBeloep: 102000 },
+						{
+							...foersteUtbetaling,
+							alderAar: 67,
+							maanedligBeloep: 8500,
+							aarligBeloep: 102000,
+						},
 					],
 				},
 				'1964-04-30',
@@ -225,7 +239,12 @@ describe('lagring av livsvarig offentlig AFP', () => {
 					livsvarigAfpTpOrdningNavn: tpOrdningNavn,
 					livsvarigOffentligAfpListe: [
 						foersteUtbetaling,
-						{ alderAar: 67, maanedligBeloep: 8500, aarligBeloep: 102000 },
+						{
+							...foersteUtbetaling,
+							alderAar: 67,
+							maanedligBeloep: 8500,
+							aarligBeloep: 102000,
+						},
 					],
 				},
 				'1964-04-30',
@@ -253,8 +272,18 @@ describe('lagring av livsvarig offentlig AFP', () => {
 				{
 					...result,
 					livsvarigOffentligAfpListe: [
-						{ alderAar: 62, maanedligBeloep: 8347, aarligBeloep: 100164 },
-						{ alderAar: 67, maanedligBeloep: 8500, aarligBeloep: 102000 },
+						{
+							...foersteUtbetaling,
+							alderAar: 62,
+							maanedligBeloep: 8347,
+							aarligBeloep: 100164,
+						},
+						{
+							...foersteUtbetaling,
+							alderAar: 67,
+							maanedligBeloep: 8500,
+							aarligBeloep: 102000,
+						},
 					],
 				},
 				'1964-04-30',
