@@ -7,6 +7,7 @@ import type {
 import type { ReactNode } from 'react'
 
 import { ExclamationmarkTriangleIcon } from '@navikt/aksel-icons'
+import { BodyShort } from '@navikt/ds-react'
 
 import type { BeregningResult } from '../../api/beregningTypes'
 import type { BeregningDetailRow } from './BeregningDetailTable'
@@ -307,8 +308,15 @@ export function getLivsvarigAfpBeskrivelse({
 
 		return livsvarigAFPBeloepFeilet ? (
 			<>
-				{normalAlert} <ExclamationmarkTriangleIcon aria-hidden /> AFP har status
-				søkt eller er innvilget frem i tid. Beløpet er derfor estimert av Nav.
+				{normalAlert}
+				<BodyShort textColor="subtle">
+					<ExclamationmarkTriangleIcon
+						aria-hidden
+						style={{ color: 'var(--ax-text-warning)' }}
+					/>{' '}
+					AFP har status søkt eller er innvilget frem i tid. Beløpet er derfor
+					estimert av Nav.
+				</BodyShort>
 			</>
 		) : (
 			normalAlert

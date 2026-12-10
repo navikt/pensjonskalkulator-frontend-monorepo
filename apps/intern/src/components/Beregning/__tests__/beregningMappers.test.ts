@@ -24,6 +24,9 @@ describe('getLivsvarigAfpBeskrivelse', () => {
 			'aria-hidden',
 			'true'
 		)
+		expect(container.querySelector('svg')).toHaveStyle({
+			color: 'var(--ax-text-warning)',
+		})
 	})
 
 	test.each([undefined, null, '', '   '])(
