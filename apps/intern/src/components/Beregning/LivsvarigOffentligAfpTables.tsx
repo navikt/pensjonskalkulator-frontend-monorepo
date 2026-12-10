@@ -39,7 +39,7 @@ export const LivsvarigOffentligAfpTables = ({
 					sumLabel="Sum AFP"
 					visAarsbelop={visAarsbelop}
 				/>
-				<BodyLong size="small" textColor="subtle">
+				<BodyLong as="div" size="small" textColor="subtle">
 					{beskrivelse}
 				</BodyLong>
 			</VStack>

@@ -6,10 +6,8 @@ import type {
 } from '@pensjonskalkulator-frontend-monorepo/types'
 import type { ReactNode } from 'react'
 
-import { ExclamationmarkTriangleIcon } from '@navikt/aksel-icons'
-import { BodyShort } from '@navikt/ds-react'
-
 import type { BeregningResult } from '../../api/beregningTypes'
+import { SanityAlert } from '../Alerts/SanityAlert'
 import type { BeregningDetailRow } from './BeregningDetailTable'
 import type { BeregningTableRow } from './BeregningTableWithSum'
 import { getFormula } from './formulas'
@@ -309,14 +307,7 @@ export function getLivsvarigAfpBeskrivelse({
 		return livsvarigAFPBeloepFeilet ? (
 			<>
 				{normalAlert}
-				<BodyShort textColor="subtle">
-					<ExclamationmarkTriangleIcon
-						aria-hidden
-						style={{ color: 'var(--ax-text-warning)' }}
-					/>{' '}
-					AFP har status søkt eller er innvilget frem i tid. Beløpet er derfor
-					estimert av Nav.
-				</BodyShort>
+				<SanityAlert id="beregning.afp-fremtidig-eller-sokt" />
 			</>
 		) : (
 			normalAlert

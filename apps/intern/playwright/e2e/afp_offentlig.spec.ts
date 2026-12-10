@@ -646,10 +646,11 @@ test.describe('AFP Offentlig', () => {
 			expect(capture.getCapturedBody()?.offentligAfp).toBeUndefined()
 			const warning = page
 				.getByTestId('beregning-section-helt')
-				.getByText('AFP har status søkt eller er innvilget frem i tid.', {
-					exact: false,
-				})
+				.getByTestId('beregning.afp-fremtidig-eller-sokt')
 			await expect(warning).toBeVisible()
+			await expect(warning).toContainText(
+				'AFP har status søkt eller er innvilget frem i tid.'
+			)
 			await expect(warning.locator('svg')).toHaveAttribute(
 				'aria-hidden',
 				'true'
