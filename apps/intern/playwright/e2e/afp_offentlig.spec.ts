@@ -609,6 +609,57 @@ test.describe('AFP Offentlig', () => {
 			await expect(page.getByTestId('simulering-feil')).toHaveCount(0)
 		})
 
+		test('estimerer AFP med varselikon når AFP ikke er innvilget', async ({
+			page,
+		}) => {
+			await setupDefaultMocks(page)
+			await mockApi(page, API_URLS.LIVSVARIG_AFP_STATUS, undefined, {
+				harLivsvarigOffentligAfp: true,
+			})
+			await mockApi(page, API_URLS.LIVSVARIG_AFP_BELOEP, undefined, {
+				afpInnvilget: false,
+			})
+			const capture = await setupSimuleringMockWithCapture(page, {
+				livsvarigOffentligAfpListe: [
+					{ alderAar: 65, maanedligBeloep: 8347, aarligBeloep: 100164 },
+				],
+				maanedligAlderspensjonForKnekkpunkter: {
+					vedHeltUttak: { beloep: 23333, inntektspensjonBeloep: 23333 },
+				},
+			})
+			await navigateToApp(page)
+			await page.getByTestId('eps-har-pensjon').getByLabel('Nei').check()
+			await page.getByTestId('eps-har-inntekt-over-2g').getByLabel('Ja').check()
+			await fillMainFormFields({
+				page,
+				fields: {
+					afp: 'Ja',
+					'alder-uttak-aar': '65',
+					'alder-uttak-md': '0',
+				},
+			})
+			await page.getByTestId('beregn-button').click()
+
+			await expect
+				.poll(() => capture.getCapturedBody()?.simuleringstype)
+				.toBe('ALDERSPENSJON_MED_LIVSVARIG_OFFENTLIG_AFP')
+			expect(capture.getCapturedBody()?.offentligAfp).toBeUndefined()
+			const warning = page
+				.getByTestId('beregning-section-helt')
+				.getByText('AFP har status søkt eller er innvilget frem i tid.', {
+					exact: false,
+				})
+			await expect(warning).toBeVisible()
+			await expect(warning.locator('svg')).toHaveAttribute(
+				'aria-hidden',
+				'true'
+			)
+			await expect(page.getByTestId('simulering-feil')).toHaveCount(0)
+			await expect(
+				page.getByTestId('afp.klarte-ikke-hente-beløp-livsvarig')
+			).toHaveCount(0)
+		})
+
 		test('velger AFP-beløp etter alder ved gradert og helt uttak', async ({
 			page,
 		}) => {

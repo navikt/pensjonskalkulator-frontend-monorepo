@@ -117,7 +117,7 @@ export interface paths {
 		 * Simuler offentlig tjenestepensjon hos TP-leverandør bruker er medlem av
 		 * @description Simulerer offentlig tjenestepensjon hos TP-leverandør som har ansvar for brukers tjenestepensjon
 		 */
-		post: operations['simulerOffentligTjenestepensjonFoer1963V1']
+		post: operations['simulerOffentligTjenestepensjonFoer1963V2']
 		delete?: never
 		options?: never
 		head?: never
@@ -353,8 +353,8 @@ export interface paths {
 			cookie?: never
 		}
 		/**
-		 * Hent løpende livsvarig offentlig AFP
-		 * @description Henter detaljer om løpende livsvarig AFP i offentlig sektor med tjenestepensjonsordning navn og nummer
+		 * Hent status og detaljer for livsvarig offentlig AFP
+		 * @description Henter AFP-status og detaljer om livsvarig AFP i offentlig sektor med navn og nummer på tjenestepensjonsordningen
 		 */
 		get: operations['hentLivsvarigOffentligAfpDetaljerV4']
 		put?: never
@@ -3687,6 +3687,11 @@ export interface components {
 			sistBenyttetGrunnbeloep?: number | null
 			tpNummer?: string | null
 			tpOrdningNavn?: string | null
+			/**
+			 * @description Status for livsvarig offentlig AFP. UKJENT når statusdata mangler.
+			 * @enum {string}
+			 */
+			afpStatus?: 'INNVILGET' | 'SOEKT' | 'AVSLAG' | 'IKKE_SOEKT' | 'UKJENT'
 		}
 		MaanedligBeloepV4: {
 			/** Format: date */
@@ -4440,7 +4445,7 @@ export interface operations {
 			}
 		}
 	}
-	simulerOffentligTjenestepensjonFoer1963V1: {
+	simulerOffentligTjenestepensjonFoer1963V2: {
 		parameters: {
 			query?: never
 			header?: never

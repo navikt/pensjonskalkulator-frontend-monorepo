@@ -424,18 +424,14 @@ async function buildBeregningRequestWithLivsvarigAfp(
 		}
 	}
 
-	let innvilgetLivsvarigAfp
-	try {
-		innvilgetLivsvarigAfp = detaljer
+	const innvilgetLivsvarigAfp =
+		detaljer?.afpInnvilget === true
 			? mapInnvilgetLivsvarigAfp(
 					detaljer,
 					request.gradertUttak?.uttaksalder ?? request.heltUttak.uttaksalder,
 					foedselsdato
 				)
 			: undefined
-	} catch {
-		innvilgetLivsvarigAfp = undefined
-	}
 
 	if (innvilgetLivsvarigAfp) {
 		return {
@@ -458,8 +454,8 @@ async function buildBeregningRequestWithLivsvarigAfp(
 			simuleringstype:
 				request.simuleringstype ===
 				'ENDRING_ALDERSPENSJON_MED_LIVSVARIG_OFFENTLIG_AFP'
-					? 'ENDRING_ALDERSPENSJON'
-					: 'ALDERSPENSJON',
+					? 'ENDRING_ALDERSPENSJON_MED_LIVSVARIG_OFFENTLIG_AFP'
+					: 'ALDERSPENSJON_MED_LIVSVARIG_OFFENTLIG_AFP',
 			offentligAfp: undefined,
 		},
 		livsvarigAfpOpplysninger: {

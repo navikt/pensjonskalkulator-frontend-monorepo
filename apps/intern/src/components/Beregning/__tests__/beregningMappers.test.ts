@@ -1,4 +1,5 @@
 import type { SimuleringMaanedligAlderspensjon } from '@pensjonskalkulator-frontend-monorepo/types'
+import { render } from '@testing-library/react'
 import { describe, expect, test } from 'vitest'
 
 import {
@@ -8,6 +9,23 @@ import {
 } from '../beregningMappers'
 
 describe('getLivsvarigAfpBeskrivelse', () => {
+	test('viser Aksel-varselikon når AFP-beløpet ikke kunne hentes', () => {
+		const { container } = render(
+			getLivsvarigAfpBeskrivelse({
+				harVedtakAP: true,
+				harVedtakLivsvarigAFP: false,
+				harLivsvarigAfpBeloepIVedtak: false,
+				tpOrdningNavn: 'KLP',
+				livsvarigAFPBeloepFeilet: true,
+			})
+		)
+
+		expect(container.querySelector('svg')).toHaveAttribute(
+			'aria-hidden',
+			'true'
+		)
+	})
+
 	test.each([undefined, null, '', '   '])(
 		'viser tekst om estimat når TP-navn er %s',
 		(tpOrdningNavn) => {

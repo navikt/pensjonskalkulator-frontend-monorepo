@@ -91,7 +91,7 @@ describe('beregning med livsvarig AFP', () => {
 		['nettverksfeil', () => Promise.reject(new TypeError('Failed to fetch'))],
 		['ugyldig JSON', () => Promise.resolve(new Response('invalid'))],
 		['manglende AFP-data', () => Promise.resolve(Response.json({}))],
-	])('beregner kun AP ved beloepfeil: %s', async (_name, afpResponse) => {
+	])('estimerer AFP ved beloepfeil: %s', async (_name, afpResponse) => {
 		const fetchMock = vi
 			.fn<typeof fetch>()
 			.mockImplementationOnce(afpResponse)
@@ -106,7 +106,7 @@ describe('beregning med livsvarig AFP', () => {
 		expect(fetchMock).toHaveBeenCalledTimes(2)
 		expect(JSON.parse(fetchMock.mock.calls[1][1]?.body as string)).toEqual({
 			...request,
-			simuleringstype: 'ALDERSPENSJON',
+			simuleringstype: 'ALDERSPENSJON_MED_LIVSVARIG_OFFENTLIG_AFP',
 			offentligAfp: undefined,
 		})
 	})
@@ -139,12 +139,12 @@ describe('beregning med livsvarig AFP', () => {
 		await waitFor(() => expect(result.current.isSuccess).toBe(true))
 		expect(JSON.parse(fetchMock.mock.calls[1][1]?.body as string)).toEqual({
 			...request,
-			simuleringstype: 'ENDRING_ALDERSPENSJON',
+			simuleringstype: 'ENDRING_ALDERSPENSJON_MED_LIVSVARIG_OFFENTLIG_AFP',
 			offentligAfp: undefined,
 		})
 	})
 
-	test('beholder avslag fra vilkaarsproevingen ved AP-only fallback', async () => {
+	test('beholder avslag fra vilkaarsproevingen ved estimert AFP', async () => {
 		const fetchMock = vi
 			.fn<typeof fetch>()
 			.mockResolvedValueOnce(new Response(null, { status: 500 }))
@@ -162,6 +162,60 @@ describe('beregning med livsvarig AFP', () => {
 		)
 		expect(result.current.data?.livsvarigAfpBeloepFeilet).toBe(true)
 	})
+
+	test.each([false, undefined])(
+		'estimerer AFP når afpInnvilget er %s uten å bruke TP-beløpet',
+		async (afpInnvilget) => {
+			const fetchMock = vi
+				.fn<typeof fetch>()
+				.mockResolvedValueOnce(
+					Response.json({
+						afpInnvilget,
+						maanedligBeloepListe: [{ virkningFom: '2030-01-01', beloep: 1000 }],
+					})
+				)
+				.mockResolvedValueOnce(Response.json({ alderspensjonListe: [] }))
+			vi.stubGlobal('fetch', fetchMock)
+
+			const { result } = renderBeregningQuery()
+
+			await waitFor(() => expect(result.current.isSuccess).toBe(true))
+			expect(result.current.data?.livsvarigAfpBeloepFeilet).toBe(true)
+			expect(JSON.parse(fetchMock.mock.calls[1][1]?.body as string)).toEqual({
+				...request,
+				offentligAfp: undefined,
+			})
+		}
+	)
+
+	test.each([
+		{ maanedligBeloepListe: [] },
+		{
+			maanedligBeloepListe: [{ virkningFom: '2032-01-01', beloep: 1000 }],
+		},
+		{
+			maanedligBeloepListe: [{ virkningFom: '2030-01-01', beloep: -1 }],
+		},
+	])(
+		'rapporterer ugyldig innvilget AFP uten å starte simulering: %j',
+		async ({ maanedligBeloepListe }) => {
+			const fetchMock = vi.fn<typeof fetch>().mockResolvedValueOnce(
+				Response.json({
+					afpInnvilget: true,
+					maanedligBeloepListe,
+				})
+			)
+			vi.stubGlobal('fetch', fetchMock)
+
+			const { result } = renderBeregningQuery()
+
+			await waitFor(() => expect(result.current.isError).toBe(true))
+			expect(result.current.error?.message).toMatch(
+				/Fant ikke AFP-beløp|Mangler gyldig dato eller beløp/
+			)
+			expect(fetchMock).toHaveBeenCalledTimes(1)
+		}
+	)
 
 	test('bruker innvilget AFP ved vellykket oppslag', async () => {
 		const fetchMock = vi

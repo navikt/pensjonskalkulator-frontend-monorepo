@@ -1,4 +1,5 @@
 import type { LivsvarigOffentligAFP } from '@pensjonskalkulator-frontend-monorepo/types'
+import type { ReactNode } from 'react'
 
 import { BodyLong, VStack } from '@navikt/ds-react'
 
@@ -7,7 +8,7 @@ import { mapLivsvarigOffentligAfpToRows } from './beregningMappers'
 
 interface LivsvarigOffentligAfpTablesProps {
 	entry: LivsvarigOffentligAFP
-	beskrivelse: string
+	beskrivelse: ReactNode
 	alderspensjonBeloep?: number
 	visAarsbelop: boolean
 	testId?: string

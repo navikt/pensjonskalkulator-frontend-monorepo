@@ -2,6 +2,7 @@ import type {
 	LivsvarigOffentligAFP,
 	TidsbegrensetOffentligAFP,
 } from '@pensjonskalkulator-frontend-monorepo/types'
+import type { ReactNode } from 'react'
 
 import { BodyLong, Checkbox, HStack, Heading, VStack } from '@navikt/ds-react'
 
@@ -24,7 +25,7 @@ interface AfpBeregningSectionProps {
 	title: string
 	tableCount: number
 	afp: OffentligAfp
-	livsvarigAfpBeskrivelse: string
+	livsvarigAfpBeskrivelse: ReactNode
 	alderspensjonBeloep?: number
 	visAarsbelop: boolean
 	testId?: string

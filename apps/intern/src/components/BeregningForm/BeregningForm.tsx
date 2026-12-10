@@ -180,16 +180,9 @@ export const BeregningForm = () => {
 		afp === 'ja_offentlig' &&
 		(livsvarigAfpStatusFeilet || beregning?.livsvarigAfpOppslagFeilet === true)
 
-	const visLivsvarigAfpBeloepFeilet =
-		visLivsvarigAfp &&
-		afp === 'ja_offentlig' &&
-		beregning?.livsvarigAfpBeloepFeilet === true
-
 	const livsvarigAfpFeilAlertId = visLivsvarigAfpOppslagFeilet
 		? 'afp.klarte-ikke-sjekke-livsvarig'
-		: visLivsvarigAfpBeloepFeilet
-			? 'afp.klarte-ikke-hente-beløp-livsvarig'
-			: null
+		: null
 
 	useEffect(() => {
 		if (

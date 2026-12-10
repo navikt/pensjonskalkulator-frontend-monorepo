@@ -34,10 +34,6 @@ export function mapInnvilgetLivsvarigAfp(
 	uttaksalder: Alder,
 	foedselsdato: string
 ) {
-	if (afp.afpInnvilget !== true) {
-		throw new Error('Mangler opplysninger om innvilget livsvarig AFP.')
-	}
-
 	const uttaksdato = format(
 		calculateUttaksalderAsDate(uttaksalder, foedselsdato),
 		DATE_BACKEND_FORMAT

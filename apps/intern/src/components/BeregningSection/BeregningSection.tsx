@@ -3,6 +3,7 @@ import type {
 	SimuleringAfpPrivat,
 	SimuleringMaanedligAlderspensjon,
 } from '@pensjonskalkulator-frontend-monorepo/types'
+import type { ReactNode } from 'react'
 
 import { Checkbox, HStack, Heading, VStack } from '@navikt/ds-react'
 
@@ -24,7 +25,7 @@ interface BeregningSectionProps {
 	visPrivatAfp?: boolean
 	privatAfp?: SimuleringAfpPrivat
 	livsvarigOffentligAfp?: LivsvarigOffentligAFP
-	livsvarigAfpBeskrivelse: string
+	livsvarigAfpBeskrivelse: ReactNode
 	visKronetillegg?: boolean
 	alderspensjonGrad: number
 	simulererMedGjenlevenderett?: boolean

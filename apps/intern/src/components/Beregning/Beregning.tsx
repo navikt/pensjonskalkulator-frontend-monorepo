@@ -372,6 +372,7 @@ export const Beregning = () => {
 		harVedtakLivsvarigAFP: Boolean(livsvarigAfp?.harLivsvarigOffentligAfp),
 		harLivsvarigAfpBeloepIVedtak: getLivsvarigAfpBeloep(vedtak) != null,
 		tpOrdningNavn: beregning.livsvarigAfpTpOrdningNavn,
+		livsvarigAFPBeloepFeilet: Boolean(beregning.livsvarigAfpBeloepFeilet),
 	})
 
 	const sectionCommonProps = {
