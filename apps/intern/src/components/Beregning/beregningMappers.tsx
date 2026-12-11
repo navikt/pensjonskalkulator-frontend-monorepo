@@ -6,6 +6,8 @@ import type {
 } from '@pensjonskalkulator-frontend-monorepo/types'
 import type { ReactNode } from 'react'
 
+import { VStack } from '@navikt/ds-react'
+
 import type { BeregningResult } from '../../api/beregningTypes'
 import { SanityAlert } from '../Alerts/SanityAlert'
 import type { BeregningDetailRow } from './BeregningDetailTable'
@@ -305,10 +307,10 @@ export function getLivsvarigAfpBeskrivelse({
 			: 'AFP-beløpet er estimert av Nav og innebærer ikke en vurdering eller bekreftelse av rett til AFP.'
 
 		return livsvarigAFPBeloepFeilet ? (
-			<>
+			<VStack gap="space-8">
 				{normalAlert}
 				<SanityAlert id="beregning.afp-fremtidig-eller-sokt" />
-			</>
+			</VStack>
 		) : (
 			normalAlert
 		)
