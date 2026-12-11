@@ -117,7 +117,7 @@ export interface paths {
 		 * Simuler offentlig tjenestepensjon hos TP-leverandør bruker er medlem av
 		 * @description Simulerer offentlig tjenestepensjon hos TP-leverandør som har ansvar for brukers tjenestepensjon
 		 */
-		post: operations['simulerOffentligTjenestepensjonFoer1963V1']
+		post: operations['simulerOffentligTjenestepensjonFoer1963V2']
 		delete?: never
 		options?: never
 		head?: never
@@ -195,7 +195,7 @@ export interface paths {
 		put?: never
 		/**
 		 * Simuler pensjon (versjon 2)
-		 * @description Lager en prognose for framtidig alderspensjon med støtte for AFP.
+		 * @description Lager en prognose for framtidig alderspensjon med støtte for AFP og kilde til AFP-beløpet.
 		 */
 		post: operations['simulerPensjon']
 		delete?: never
@@ -353,8 +353,8 @@ export interface paths {
 			cookie?: never
 		}
 		/**
-		 * Hent løpende livsvarig offentlig AFP
-		 * @description Henter detaljer om løpende livsvarig AFP i offentlig sektor med tjenestepensjonsordning navn og nummer
+		 * Hent status og detaljer for livsvarig offentlig AFP
+		 * @description Henter AFP-status og detaljer om livsvarig AFP i offentlig sektor med navn og nummer på tjenestepensjonsordningen
 		 */
 		get: operations['hentLivsvarigOffentligAfpDetaljerV4']
 		put?: never
@@ -1811,6 +1811,11 @@ export interface components {
 			aarligBeloep: number
 			/** Format: int32 */
 			maanedligBeloep?: number | null
+			/**
+			 * @description Kilden til AFP-beløpet. NAV_ESTIMERT når simulatoren ikke oppgir kilde.
+			 * @enum {string}
+			 */
+			afpBeloepKilde: 'VEDTAK' | 'TP_ORDNING' | 'NAV_ESTIMERT'
 		}
 		SimuleringV2Alderspensjon: {
 			/**
@@ -3189,12 +3194,7 @@ export interface components {
 			pensjonsgivendeInntekt: number
 		}
 		LagreAfpOffentligLivsvarigSimuleringDto: {
-			vedGradertUttak?:
-				| components['schemas']['LagreLivsvarigOffentligAfpDto']
-				| null
-			vedHeltUttak?:
-				| components['schemas']['LagreLivsvarigOffentligAfpDto']
-				| null
+			beloep: components['schemas']['LagreLivsvarigOffentligAfpDto']
 			beskrivelse?: string | null
 		}
 		LagreAfpPrivatSimuleringDto: {
@@ -3413,6 +3413,8 @@ export interface components {
 			/** Format: int32 */
 			afpGrad?: number | null
 			erAvkortet?: boolean | null
+			/** Format: double */
+			fremtidigePensjonspoeng?: number | null
 		}
 		LagreTrygdetidDto: {
 			/** Format: int32 */
@@ -3692,6 +3694,11 @@ export interface components {
 			sistBenyttetGrunnbeloep?: number | null
 			tpNummer?: string | null
 			tpOrdningNavn?: string | null
+			/**
+			 * @description Status for livsvarig offentlig AFP. UKJENT når statusdata mangler.
+			 * @enum {string}
+			 */
+			afpStatus?: 'INNVILGET' | 'SOEKT' | 'AVSLAG' | 'IKKE_SOEKT' | 'UKJENT'
 		}
 		MaanedligBeloepV4: {
 			/** Format: date */
@@ -4445,7 +4452,7 @@ export interface operations {
 			}
 		}
 	}
-	simulerOffentligTjenestepensjonFoer1963V1: {
+	simulerOffentligTjenestepensjonFoer1963V2: {
 		parameters: {
 			query?: never
 			header?: never

@@ -183,14 +183,6 @@ export function mapBeregningResultToLagreSpec(
 		gradertUttakAar,
 	})
 
-	const {
-		vedHeltUttak: livsvarigOffentligAfpVedHeltUttak,
-		vedGradertUttak: livsvarigOffentligAfpVedGradertUttak,
-	} = selectByUttakAlder(result.livsvarigOffentligAfpListe, {
-		heltUttakAar,
-		gradertUttakAar,
-	})
-
 	const { vedHeltUttak: privatAfpVedNormertPensjonsalder } = selectByUttakAlder(
 		result.privatAfpListe,
 		{ heltUttakAar: NORMERT_PENSJONSALDER_AAR }
@@ -328,22 +320,7 @@ export function mapBeregningResultToLagreSpec(
 				}
 			: null,
 		// Livsvarig offentlig AFP mappes separat fra tidsbegrenset AFP i save-spec.
-		afpOffentligLivsvarig: livsvarigOffentligAfpVedHeltUttak
-			? {
-					vedGradertUttak: livsvarigOffentligAfpVedGradertUttak
-						? {
-								...livsvarigOffentligAfpVedGradertUttak,
-								maanedligBeloep:
-									livsvarigOffentligAfpVedGradertUttak.maanedligBeloep ?? 0,
-							}
-						: null,
-					vedHeltUttak: {
-						...livsvarigOffentligAfpVedHeltUttak,
-						maanedligBeloep:
-							livsvarigOffentligAfpVedHeltUttak.maanedligBeloep ?? 0,
-					},
-				}
-			: null,
+		afpOffentligLivsvarig: null,
 		afpOffentligTidsbegrenset: result.tidsbegrensetOffentligAfp
 			? {
 					...result.tidsbegrensetOffentligAfp,
@@ -436,6 +413,8 @@ export function mapBeregningResultToLagreSpec(
 										result.serviceberegnetAfp.beregnetAfp.saertillegg,
 									afpGrad: result.serviceberegnetAfp.beregnetAfp.afpGrad,
 									erAvkortet: result.serviceberegnetAfp.beregnetAfp.erAvkortet,
+									fremtidigePensjonspoeng:
+										result.serviceberegnetAfp.beregnetAfp.fpp,
 								} as NonNullable<
 									NonNullable<
 										LagreSimuleringSpecDtoV1['serviceberegning']
