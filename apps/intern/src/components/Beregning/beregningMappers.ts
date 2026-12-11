@@ -355,6 +355,10 @@ export function mapServiceAfpOpptjeningRows(
 			label: 'Poengår etter 1991 (42 %)',
 			value: poengaarE91 != null ? `${poengaarE91} år` : '',
 		},
+		{
+			label: 'Fremtidig pensjonspoeng',
+			value: entry.fpp != null ? formatNumber(entry.fpp, 2) : '',
+		},
 	]
 }
 
@@ -395,6 +399,10 @@ export function mapTidsbegrensetAfpOpptjeningToRows(
 		{
 			label: 'Poengår etter 1991 (42 %)',
 			value: `${entry.poengaarFom1992} år`,
+		},
+		{
+			label: 'Fremtidig pensjonspoeng',
+			value: formatNumber(entry.fremtidigePensjonspoeng, 2),
 		},
 	]
 }
