@@ -2,7 +2,7 @@ import type {
 	Alder,
 	LagreSimuleringSpecDtoV1,
 	LagreUttaksinformasjonDto,
-	LivsvarigOffentligAfpStatus,
+	LivsvarigOffentligAFP,
 	OmstillingsstoenadOgGjenlevende,
 	PersonInternV1,
 	SimuleringUtenlandsperiode,
@@ -30,7 +30,7 @@ import { getUttakInfo } from '../utils/getUttakInfo'
 import { mapMaanedligAlderspensjonForKnekkpunkter } from '../utils/mapMaanedligAlderspensjonForKnekkpunkter'
 import { selectByUttakAlder } from '../utils/selectByUttakAlder'
 import type { BeregningParams, BeregningResult } from './beregningTypes'
-import { getLivsvarigAfpBeloep } from './formConditions'
+import { erKap19EllerApoteker } from './formConditions'
 import { mapUtenlandsperiodeListe } from './mapBeregningParams'
 
 const NORMERT_PENSJONSALDER_AAR = 67
@@ -41,20 +41,16 @@ const NORMERT_PENSJONSALDER_ALDER: Alder = {
 }
 
 function getLivsvarigAfpBrevBeskrivelse({
-	harVedtakAP,
-	harVedtakLivsvarigAfp,
-	harLivsvarigAfpBeloepIVedtak,
+	afpBeloepKilde,
 	tpOrdningNavn,
 }: {
-	harVedtakAP: boolean
-	harVedtakLivsvarigAfp: boolean
-	harLivsvarigAfpBeloepIVedtak: boolean
+	afpBeloepKilde: LivsvarigOffentligAFP['afpBeloepKilde']
 	tpOrdningNavn?: string | null
 }): string {
-	if (harVedtakAP && harVedtakLivsvarigAfp && harLivsvarigAfpBeloepIVedtak) {
+	if (afpBeloepKilde === 'VEDTAK') {
 		return 'I beregningen av alderspensjon er livsvarig AFP tatt med fordi den kan ha betydning for når og hvordan alderspensjonen tas ut. AFP-beløpet ble hentet fra tjenestepensjonsordningen din ved saksbehandling av alderspensjonen din.'
 	}
-	if (harVedtakLivsvarigAfp) {
+	if (afpBeloepKilde === 'TP_ORDNING') {
 		return `AFP-beløpet er hentet fra ${tpOrdningNavn?.trim() || 'tjenestepensjonsordningen din'}. I beregningen av alderspensjon er livsvarig AFP tatt med fordi den kan ha betydning for når og hvordan alderspensjonen tas ut. Nav er ikke ansvarlig for beløpene som er hentet fra andre.`
 	}
 	return 'AFP-beløpet er estimert av Nav og er ikke en bekreftelse av rett til AFP. I beregningen av alderspensjon er livsvarig AFP tatt med fordi den kan ha betydning for når og hvordan alderspensjonen tas ut. Det er tjenestepensjonsordningen din som beregner og vurderer retten til AFP.'
@@ -145,18 +141,23 @@ export function mapBeregningResultToLagreSpec(
 	vedtak?: Vedtak,
 	omstillingsstoenad?: OmstillingsstoenadOgGjenlevende,
 	person?: PersonInternV1 | null,
-	livsvarigAfp?: LivsvarigOffentligAfpStatus
+	erApoteker = false
 ): LagreSimuleringSpecDtoV1 {
 	const forbeholdVisningsvilkaar: Vilkaarsliste = []
+
+	if (
+		aktivBeregning?.afp === 'serviceberegning' ||
+		(aktivBeregning?.afp === 'ja_offentlig' &&
+			erKap19EllerApoteker(foedselsdato, erApoteker))
+	) {
+		forbeholdVisningsvilkaar.push('BEREGNER_GAMMEL_AFP')
+	}
 
 	if (
 		aktivBeregning?.afp === 'ja_offentlig' ||
 		aktivBeregning?.afp === 'serviceberegning'
 	) {
-		forbeholdVisningsvilkaar.push(
-			'BEREGNER_GAMMEL_AFP',
-			'BEREGNER_AFP_GENERELT'
-		)
+		forbeholdVisningsvilkaar.push('BEREGNER_AFP_GENERELT')
 	}
 
 	if (aktivBeregning?.afp === 'ja_privat') {
@@ -206,10 +207,6 @@ export function mapBeregningResultToLagreSpec(
 			? livsvarigOffentligAfpVedUttak.vedHeltUttak
 			: livsvarigOffentligAfpVedUttak.vedGradertUttak
 	const harTidsbegrensetOffentligAfp = Boolean(result.tidsbegrensetOffentligAfp)
-	const harVedtakAP = Boolean(
-		vedtak?.loependeAlderspensjon || vedtak?.fremtidigAlderspensjon
-	)
-	const harVedtakLivsvarigAfp = livsvarigAfp?.harLivsvarigOffentligAfp === true
 	const { vedHeltUttak: privatAfpVedNormertPensjonsalder } = selectByUttakAlder(
 		{
 			liste: result.privatAfpListe,
@@ -351,13 +348,12 @@ export function mapBeregningResultToLagreSpec(
 		afpOffentligLivsvarig: livsvarigOffentligAfp
 			? {
 					beskrivelse: getLivsvarigAfpBrevBeskrivelse({
-						harVedtakAP,
-						harVedtakLivsvarigAfp,
-						harLivsvarigAfpBeloepIVedtak: getLivsvarigAfpBeloep(vedtak) != null,
+						afpBeloepKilde: livsvarigOffentligAfp.afpBeloepKilde,
 						tpOrdningNavn: result.livsvarigAfpTpOrdningNavn,
 					}),
 					beloep: {
-						...livsvarigOffentligAfp,
+						alderAar: livsvarigOffentligAfp.alderAar,
+						aarligBeloep: livsvarigOffentligAfp.aarligBeloep,
 						maanedligBeloep: livsvarigOffentligAfp.maanedligBeloep ?? 0,
 					},
 				}

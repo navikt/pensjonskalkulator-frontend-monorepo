@@ -36,10 +36,6 @@ describe('lagring av livsvarig offentlig AFP', () => {
 			harUtenlandsopphold: false,
 		},
 	} satisfies Vedtak
-	const fremtidigApVedtak: Vedtak = {
-		harVedtak: true,
-		fremtidigAlderspensjon: { grad: 100, fom: '2031-05-01' },
-	}
 	const foersteUtbetaling = {
 		alderAar: 65,
 		maanedligBeloep: 8347,
@@ -158,7 +154,8 @@ describe('lagring av livsvarig offentlig AFP', () => {
 			)
 
 			const forventetUtbetaling = {
-				...utbetaling,
+				alderAar: utbetaling.alderAar,
+				aarligBeloep: utbetaling.aarligBeloep,
 				maanedligBeloep: utbetaling.maanedligBeloep ?? 0,
 			}
 			expect(spec.afpOffentligLivsvarig).toEqual({
@@ -170,75 +167,29 @@ describe('lagring av livsvarig offentlig AFP', () => {
 
 	test.each([
 		{
-			navn: 'ingen vedtak',
-			vedtak: undefined,
-			harLivsvarigOffentligAfp: false,
+			afpBeloepKilde: 'NAV_ESTIMERT' as const,
+			tpOrdningNavn: 'KLP',
 			beskrivelse: estimertBeskrivelse,
 		},
 		{
-			navn: 'kun AP-vedtak',
-			vedtak: apVedtak,
-			harLivsvarigOffentligAfp: false,
-			beskrivelse: estimertBeskrivelse,
-		},
-		{
-			navn: 'kun fremtidig AP-vedtak',
-			vedtak: fremtidigApVedtak,
-			harLivsvarigOffentligAfp: false,
-			beskrivelse: estimertBeskrivelse,
-		},
-		{
-			navn: 'kun AFP-vedtak',
-			vedtak: undefined,
-			harLivsvarigOffentligAfp: true,
+			afpBeloepKilde: 'TP_ORDNING' as const,
+			tpOrdningNavn: 'KLP',
 			beskrivelse: hentetBeskrivelse,
 		},
 		{
-			navn: 'AP- og AFP-vedtak',
-			vedtak: apVedtak,
-			harLivsvarigOffentligAfp: true,
-			beskrivelse: hentetBeskrivelse,
-		},
-		{
-			navn: 'fremtidig AP- og AFP-vedtak',
-			vedtak: fremtidigApVedtak,
-			harLivsvarigOffentligAfp: true,
-			beskrivelse: hentetBeskrivelse,
-		},
-		{
-			navn: 'AP- og AFP-vedtak med beløp fra Statens pensjonskasse',
-			vedtak: apVedtak,
-			harLivsvarigOffentligAfp: true,
-			tpOrdningNavn: 'Statens pensjonskasse',
-			beskrivelse:
-				'AFP-beløpet er hentet fra Statens pensjonskasse. I beregningen av alderspensjon er livsvarig AFP tatt med fordi den kan ha betydning for når og hvordan alderspensjonen tas ut. Nav er ikke ansvarlig for beløpene som er hentet fra andre.',
-		},
-		...[0, 8347].map((beloep) => ({
-			navn: `AP- og AFP-vedtak med AFP-beløp ${beloep} i vedtaket`,
-			vedtak: {
-				...apVedtak,
-				loependeAlderspensjon: {
-					...apVedtak.loependeAlderspensjon,
-					livsvarigOffentligAfpMaanedsbeloep: beloep,
-				},
-			},
-			harLivsvarigOffentligAfp: true,
+			afpBeloepKilde: 'VEDTAK' as const,
+			tpOrdningNavn: undefined,
 			beskrivelse: beggeVedtakBeskrivelse,
-		})),
+		},
 	])(
-		'lagrer riktig brevtekst og tabellgrunnlag ved $navn',
-		({
-			vedtak,
-			harLivsvarigOffentligAfp,
-			beskrivelse,
-			tpOrdningNavn = 'KLP',
-		}) => {
+		'lagrer riktig brevtekst og tabellgrunnlag for $afpBeloepKilde',
+		({ afpBeloepKilde, beskrivelse, tpOrdningNavn }) => {
 			const spec = mapBeregningResultToLagreSpec(
 				{
 					...result,
 					livsvarigAfpTpOrdningNavn: tpOrdningNavn,
 					livsvarigOffentligAfpListe: [
-						foersteUtbetaling,
+						{ ...foersteUtbetaling, afpBeloepKilde },
 						{
 							...foersteUtbetaling,
 							alderAar: 67,
@@ -248,22 +199,32 @@ describe('lagring av livsvarig offentlig AFP', () => {
 					],
 				},
 				'1964-04-30',
-				{ ...afpFormData, uttaksgrad: 50 },
-				undefined,
-				undefined,
-				undefined,
-				vedtak,
-				undefined,
-				undefined,
-				{ harLivsvarigOffentligAfp }
+				{ ...afpFormData, uttaksgrad: 50 }
 			)
 
 			expect(spec.afpOffentligLivsvarig).toEqual({
 				beskrivelse,
-				beloep: foersteUtbetaling,
+				beloep: {
+					alderAar: 65,
+					maanedligBeloep: 8347,
+					aarligBeloep: 50082,
+				},
 			})
 		}
 	)
+
+	test('beholder forbehold om gammel AFP ved tidsbegrenset AFP', () => {
+		const spec = mapBeregningResultToLagreSpec(
+			result,
+			'1962-04-30',
+			afpFormData
+		)
+
+		expect(spec.simuleringsinformasjon?.forbeholdVisningsvilkaar).toEqual([
+			'BEREGNER_GAMMEL_AFP',
+			'BEREGNER_AFP_GENERELT',
+		])
+	})
 
 	test.each([50, 100])(
 		'bruker ikke fallback når uttaksalderen mangler ved %s prosent uttak',
@@ -301,7 +262,7 @@ describe('lagring av livsvarig offentlig AFP', () => {
 	)
 
 	test.each([null, undefined, []])(
-		'utelater livsvarig AFP ved begge vedtak når AFP-listen er %s',
+		'utelater livsvarig AFP ved AP-vedtak når AFP-listen er %s',
 		(livsvarigOffentligAfpListe) => {
 			const spec = mapBeregningResultToLagreSpec(
 				{ ...result, livsvarigOffentligAfpListe },
@@ -310,10 +271,7 @@ describe('lagring av livsvarig offentlig AFP', () => {
 				undefined,
 				undefined,
 				undefined,
-				apVedtak,
-				undefined,
-				undefined,
-				{ harLivsvarigOffentligAfp: true }
+				apVedtak
 			)
 
 			expect(spec.afpOffentligLivsvarig).toBeNull()

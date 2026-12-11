@@ -299,7 +299,7 @@ export function getLivsvarigAfpBeskrivelse({
 		case 'VEDTAK':
 			return 'AFP-beløpet er hentet fra brukerens vedtak om alderspensjon.'
 		case 'TP_ORDNING':
-			beskrivelse = `AFP-beløpet er hentet fra ${tpOrdningNavn?.trim() || 'brukerens tjenestepensjonsordning'}.`
+			beskrivelse = `AFP-beløpet er hentet fra ${tpOrdningNavn?.trim() || 'tjenestepensjonsordningen din'}.`
 			break
 		case 'NAV_ESTIMERT':
 		default:

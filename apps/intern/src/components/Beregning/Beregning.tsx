@@ -36,7 +36,6 @@ import {
 	useGrunnbeloepQuery,
 	useInternsimulatorLagreBrevButtonQuery,
 	useLagreSimuleringMutation,
-	useLivsvarigAFPQuery,
 	useOpptjeningQueryForAvdoed,
 } from '../../api/queries'
 import { formatEndUserDate } from '../../utils/dates'
@@ -76,13 +75,6 @@ export const Beregning = () => {
 	} = useBeregningContext()
 	const { isSanityLoading } = useContext(SanityContext)
 	const { data: grunnbeloep } = useGrunnbeloepQuery()
-	const { data: livsvarigAfp } = useLivsvarigAFPQuery({
-		fnr,
-		enabled: erLivsvarigAfpAktuell({
-			foedselsdato: person?.foedselsdato,
-			erApoteker: Boolean(erApoteker),
-		}),
-	})
 	const { data: forbeholdInternSynlig } = useFeatureToggleQuery(
 		'forbehold-intern-synlig'
 	)
@@ -474,7 +466,7 @@ export const Beregning = () => {
 					vedtak,
 					omstillingsstoenad,
 					person,
-					livsvarigAfp
+					Boolean(erApoteker)
 				),
 			},
 			{

@@ -76,7 +76,7 @@ describe('getLivsvarigAfpBeskrivelse', () => {
 					afpBeloepKilde: 'TP_ORDNING',
 					tpOrdningNavn,
 				})
-			).toBe('AFP-beløpet er hentet fra brukerens tjenestepensjonsordning.')
+			).toBe('AFP-beløpet er hentet fra tjenestepensjonsordningen din.')
 		}
 	)
 

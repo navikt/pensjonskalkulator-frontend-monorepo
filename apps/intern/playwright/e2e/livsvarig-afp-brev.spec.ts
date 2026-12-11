@@ -252,7 +252,7 @@ test.describe('Livsvarig AFP i brev', () => {
 					page
 						.getByTestId('beregning-section-gradert')
 						.getByText(
-							`AFP-beløpet er hentet fra ${scenario.tpOrdningNavn ?? 'brukerens tjenestepensjonsordning'}.`,
+							`AFP-beløpet er hentet fra ${scenario.tpOrdningNavn ?? 'tjenestepensjonsordningen din'}.`,
 							{ exact: true }
 						)
 				).toBeVisible()
@@ -267,6 +267,7 @@ test.describe('Livsvarig AFP i brev', () => {
 				expect.objectContaining({
 					navEnhetId: '1234',
 					simuleringsinformasjon: expect.objectContaining({
+						forbeholdVisningsvilkaar: ['BEREGNER_AFP_GENERELT'],
 						gradertUttakInformasjon: {
 							alder: { aar: 65, maaneder: 0 },
 							uttaksdato: '01.05.2029',
@@ -284,8 +285,9 @@ test.describe('Livsvarig AFP i brev', () => {
 					}),
 					afpOffentligLivsvarig: {
 						beskrivelse: scenario.beskrivelse,
-						beloep: { ...foersteUtbetaling, afpBeloepKilde },
+						beloep: foersteUtbetaling,
 					},
+					afpOffentligTidsbegrenset: null,
 				})
 			)
 		})
