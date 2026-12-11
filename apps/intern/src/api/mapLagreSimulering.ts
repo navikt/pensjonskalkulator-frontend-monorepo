@@ -2,6 +2,7 @@ import type {
 	Alder,
 	LagreSimuleringSpecDtoV1,
 	LagreUttaksinformasjonDto,
+	LivsvarigOffentligAFP,
 	OmstillingsstoenadOgGjenlevende,
 	PersonInternV1,
 	SimuleringUtenlandsperiode,
@@ -29,6 +30,7 @@ import { getUttakInfo } from '../utils/getUttakInfo'
 import { mapMaanedligAlderspensjonForKnekkpunkter } from '../utils/mapMaanedligAlderspensjonForKnekkpunkter'
 import { selectByUttakAlder } from '../utils/selectByUttakAlder'
 import type { BeregningParams, BeregningResult } from './beregningTypes'
+import { erKap19EllerApoteker } from './formConditions'
 import { mapUtenlandsperiodeListe } from './mapBeregningParams'
 
 const NORMERT_PENSJONSALDER_AAR = 67
@@ -36,6 +38,22 @@ const NORMERT_PENSJONSALDER_AAR = 67
 const NORMERT_PENSJONSALDER_ALDER: Alder = {
 	aar: NORMERT_PENSJONSALDER_AAR,
 	maaneder: 0,
+}
+
+function getLivsvarigAfpBrevBeskrivelse({
+	afpBeloepKilde,
+	tpOrdningNavn,
+}: {
+	afpBeloepKilde: LivsvarigOffentligAFP['afpBeloepKilde']
+	tpOrdningNavn?: string | null
+}): string {
+	if (afpBeloepKilde === 'VEDTAK') {
+		return 'I beregningen av alderspensjon er livsvarig AFP tatt med fordi den kan ha betydning for når og hvordan alderspensjonen tas ut. AFP-beløpet ble hentet fra tjenestepensjonsordningen din ved saksbehandling av alderspensjonen din.'
+	}
+	if (afpBeloepKilde === 'TP_ORDNING') {
+		return `AFP-beløpet er hentet fra ${tpOrdningNavn?.trim() || 'tjenestepensjonsordningen din'}. I beregningen av alderspensjon er livsvarig AFP tatt med fordi den kan ha betydning for når og hvordan alderspensjonen tas ut. Nav er ikke ansvarlig for beløpene som er hentet fra andre.`
+	}
+	return 'AFP-beløpet er estimert av Nav og er ikke en bekreftelse av rett til AFP. I beregningen av alderspensjon er livsvarig AFP tatt med fordi den kan ha betydning for når og hvordan alderspensjonen tas ut. Det er tjenestepensjonsordningen din som beregner og vurderer retten til AFP.'
 }
 
 function mapUttaksinformasjon(
@@ -122,18 +140,24 @@ export function mapBeregningResultToLagreSpec(
 	utenlandsperiodeListe?: SimuleringUtenlandsperiode[],
 	vedtak?: Vedtak,
 	omstillingsstoenad?: OmstillingsstoenadOgGjenlevende,
-	person?: PersonInternV1 | null
+	person?: PersonInternV1 | null,
+	erApoteker = false
 ): LagreSimuleringSpecDtoV1 {
 	const forbeholdVisningsvilkaar: Vilkaarsliste = []
+
+	if (
+		aktivBeregning?.afp === 'serviceberegning' ||
+		(aktivBeregning?.afp === 'ja_offentlig' &&
+			erKap19EllerApoteker(foedselsdato, erApoteker))
+	) {
+		forbeholdVisningsvilkaar.push('BEREGNER_GAMMEL_AFP')
+	}
 
 	if (
 		aktivBeregning?.afp === 'ja_offentlig' ||
 		aktivBeregning?.afp === 'serviceberegning'
 	) {
-		forbeholdVisningsvilkaar.push(
-			'BEREGNER_GAMMEL_AFP',
-			'BEREGNER_AFP_GENERELT'
-		)
+		forbeholdVisningsvilkaar.push('BEREGNER_AFP_GENERELT')
 	}
 
 	if (aktivBeregning?.afp === 'ja_privat') {
@@ -167,14 +191,27 @@ export function mapBeregningResultToLagreSpec(
 	const {
 		vedHeltUttak: privatAfpVedHeltUttak,
 		vedGradertUttak: privatAfpVedGradertUttak,
-	} = selectByUttakAlder(result.privatAfpListe, {
+	} = selectByUttakAlder({
+		liste: result.privatAfpListe,
 		heltUttakAar,
 		gradertUttakAar,
 	})
 
+	const livsvarigOffentligAfpVedUttak = selectByUttakAlder({
+		liste: result.livsvarigOffentligAfpListe,
+		heltUttakAar,
+		gradertUttakAar,
+	})
+	const livsvarigOffentligAfp =
+		gradertUttakAar === undefined
+			? livsvarigOffentligAfpVedUttak.vedHeltUttak
+			: livsvarigOffentligAfpVedUttak.vedGradertUttak
+	const harTidsbegrensetOffentligAfp = Boolean(result.tidsbegrensetOffentligAfp)
 	const { vedHeltUttak: privatAfpVedNormertPensjonsalder } = selectByUttakAlder(
-		result.privatAfpListe,
-		{ heltUttakAar: NORMERT_PENSJONSALDER_AAR }
+		{
+			liste: result.privatAfpListe,
+			heltUttakAar: NORMERT_PENSJONSALDER_AAR,
+		}
 	)
 
 	const simulererEndringMedAfpPrivat =
@@ -220,7 +257,7 @@ export function mapBeregningResultToLagreSpec(
 			result.maanedligAlderspensjonForKnekkpunkter,
 			grunnbeloep,
 			kull,
-			aktivBeregning?.afp,
+			harTidsbegrensetOffentligAfp,
 			!!aktivBeregning?.beregnMedGjenlevenderett,
 			Boolean(vedtak?.loependeAlderspensjon?.harGjenlevenderett),
 			isAlderLikEllerOverAnnenAlder(heltUttakAlder, { aar: 67, maaneder: 0 }) &&
@@ -230,16 +267,16 @@ export function mapBeregningResultToLagreSpec(
 		aktivBeregning?.afp !== 'serviceberegning'
 			? (aktivBeregning?.aarligInntektFoerUttakBeloep ?? 0)
 			: 0
-	const aarligInntektOgPensjonListe = buildTableRows(
-		result.alderspensjonListe,
-		result.privatAfpListe,
-		result.tidsbegrensetOffentligAfp,
-		result.serviceberegnetAfp,
+	const aarligInntektOgPensjonListe = buildTableRows({
+		alderspensjonListe: result.alderspensjonListe,
+		privatAfpListe: result.privatAfpListe,
+		tidsbegrensetOffentligAfp: result.tidsbegrensetOffentligAfp,
+		serviceberegnetAfp: result.serviceberegnetAfp,
 		aarligInntektFoerUttakBeloep,
 		heltUttakAlder,
 		aktivBeregning,
-		person
-	).map((row) => ({
+		person,
+	}).map((row) => ({
 		alderLabel: row.alderLabel,
 		alderspensjon: row.alderspensjon,
 		avtalefestetPensjon: row.afp,
@@ -308,8 +345,19 @@ export function mapBeregningResultToLagreSpec(
 						: null,
 				}
 			: null,
-		// Livsvarig offentlig AFP mappes separat fra tidsbegrenset AFP i save-spec.
-		afpOffentligLivsvarig: null,
+		afpOffentligLivsvarig: livsvarigOffentligAfp
+			? {
+					beskrivelse: getLivsvarigAfpBrevBeskrivelse({
+						afpBeloepKilde: livsvarigOffentligAfp.afpBeloepKilde,
+						tpOrdningNavn: result.livsvarigAfpTpOrdningNavn,
+					}),
+					beloep: {
+						alderAar: livsvarigOffentligAfp.alderAar,
+						aarligBeloep: livsvarigOffentligAfp.aarligBeloep,
+						maanedligBeloep: livsvarigOffentligAfp.maanedligBeloep ?? 0,
+					},
+				}
+			: null,
 		afpOffentligTidsbegrenset: result.tidsbegrensetOffentligAfp
 			? {
 					...result.tidsbegrensetOffentligAfp,
@@ -335,20 +383,14 @@ export function mapBeregningResultToLagreSpec(
 		aarligInntektOgPensjonListe,
 		pensjonsopptjeningListe,
 		simuleringsinformasjon: {
-			gradertUttakInformasjon:
-				aktivBeregning?.afp === 'ja_offentlig'
-					? mapUttaksinformasjon(heltUttakAlder, foedselsdato, uttaksgrad)
-					: gradertUttakAlder
-						? mapUttaksinformasjon(gradertUttakAlder, foedselsdato, uttaksgrad)
-						: null,
-			heltUttakInformasjon:
-				aktivBeregning?.afp !== 'ja_offentlig'
-					? mapUttaksinformasjon(heltUttakAlder, foedselsdato, 100)
-					: mapUttaksinformasjon(
-							NORMERT_PENSJONSALDER_ALDER,
-							foedselsdato,
-							100
-						),
+			gradertUttakInformasjon: harTidsbegrensetOffentligAfp
+				? mapUttaksinformasjon(heltUttakAlder, foedselsdato, uttaksgrad)
+				: gradertUttakAlder
+					? mapUttaksinformasjon(gradertUttakAlder, foedselsdato, uttaksgrad)
+					: null,
+			heltUttakInformasjon: !harTidsbegrensetOffentligAfp
+				? mapUttaksinformasjon(heltUttakAlder, foedselsdato, 100)
+				: mapUttaksinformasjon(NORMERT_PENSJONSALDER_ALDER, foedselsdato, 100),
 			normertUttakInformasjon: mapUttaksinformasjon(
 				NORMERT_PENSJONSALDER_ALDER,
 				foedselsdato,

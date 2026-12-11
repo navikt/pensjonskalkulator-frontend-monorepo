@@ -1,10 +1,15 @@
 import type {
+	LivsvarigOffentligAFP,
 	SimuleringAfpPrivat,
 	SimuleringMaanedligAlderspensjon,
 	TidsbegrensetOffentligAFP,
 } from '@pensjonskalkulator-frontend-monorepo/types'
+import type { ReactNode } from 'react'
+
+import { VStack } from '@navikt/ds-react'
 
 import type { BeregningResult } from '../../api/beregningTypes'
+import { SanityAlert } from '../Alerts/SanityAlert'
 import type { BeregningDetailRow } from './BeregningDetailTable'
 import type { BeregningTableRow } from './BeregningTableWithSum'
 import { getFormula } from './formulas'
@@ -187,7 +192,8 @@ export function mapOpptjeningEtterKapittel19ToRows(
 
 export function mapOpptjeningEtterKapittel20ToRows(
 	opptjening: SimuleringMaanedligAlderspensjon,
-	visAndelsbroek = true
+	visAndelsbroek = true,
+	livsvarigOffentligAfpHarBetydningForInnvilgelse?: boolean | null
 ): BeregningDetailRow[] {
 	return [
 		{
@@ -216,6 +222,11 @@ export function mapOpptjeningEtterKapittel20ToRows(
 		{
 			label: 'Trygdetid',
 			value: formatAar(opptjening.kapittel20Trygdetid),
+		},
+		{
+			label: 'AFP påvirket vilkårsprøving',
+			value: livsvarigOffentligAfpHarBetydningForInnvilgelse ? 'Ja' : 'Nei',
+			hide: livsvarigOffentligAfpHarBetydningForInnvilgelse == null,
 		},
 	]
 }
@@ -272,6 +283,52 @@ export function formatAfpTitle(aar: number, md: number): string {
 export type ServiceberegnetAfpResult = NonNullable<
 	NonNullable<BeregningResult['serviceberegnetAfp']>['beregnetAfp']
 >
+
+export function getLivsvarigAfpBeskrivelse({
+	afpBeloepKilde,
+	tpOrdningNavn,
+	livsvarigAFPBeloepFeilet,
+}: {
+	afpBeloepKilde: LivsvarigOffentligAFP['afpBeloepKilde']
+	tpOrdningNavn?: string | null
+	livsvarigAFPBeloepFeilet?: boolean
+}): ReactNode {
+	let beskrivelse: string
+
+	switch (afpBeloepKilde) {
+		case 'VEDTAK':
+			return 'AFP-beløpet er hentet fra brukerens vedtak om alderspensjon.'
+		case 'TP_ORDNING':
+			beskrivelse = `AFP-beløpet er hentet fra ${tpOrdningNavn?.trim() || 'tjenestepensjonsordningen din'}.`
+			break
+		case 'NAV_ESTIMERT':
+		default:
+			beskrivelse =
+				'AFP-beløpet er estimert av Nav og innebærer ikke en vurdering eller bekreftelse av rett til AFP.'
+	}
+
+	return livsvarigAFPBeloepFeilet ? (
+		<VStack gap="space-8">
+			{beskrivelse}
+			<SanityAlert id="beregning.afp-fremtidig-eller-sokt" />
+		</VStack>
+	) : (
+		beskrivelse
+	)
+}
+
+export function mapLivsvarigOffentligAfpToRows(
+	entry: LivsvarigOffentligAFP
+): BeregningTableRow[] {
+	return [
+		{
+			label: 'Livsvarig AFP',
+			value: entry.maanedligBeloep ?? 0,
+			yearlyValue: entry.aarligBeloep,
+			showWhenZero: true,
+		},
+	]
+}
 
 export function mapAfpToRows(entry: {
 	grunnpensjon: number

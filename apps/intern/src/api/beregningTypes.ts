@@ -113,7 +113,11 @@ export interface ValidationErrors {
 	vedtakInfoAvdoed?: string
 }
 
-export type BeregningResult = SimuleringResponseBody
+export type BeregningResult = SimuleringResponseBody & {
+	livsvarigAfpBeloepFeilet?: boolean
+	livsvarigAfpOppslagFeilet?: boolean
+	livsvarigAfpTpOrdningNavn?: string | null
+}
 
 export const defaultBeregningFormData: BeregningFormData = {
 	sivilstatus: 'UOPPGITT',

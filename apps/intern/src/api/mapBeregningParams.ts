@@ -1,10 +1,13 @@
 import type {
+	AfpOffentligLivsvarigDetaljer,
+	Alder,
 	PersonInternV1,
 	SimuleringRequestBody,
 	SimuleringUtenlandsperiode,
 	SimuleringsType,
 	Vedtak,
 } from '@pensjonskalkulator-frontend-monorepo/types'
+import { calculateUttaksalderAsDate } from '@pensjonskalkulator-frontend-monorepo/utils/alder'
 import {
 	DATE_BACKEND_FORMAT,
 	DATE_ENDUSER_FORMAT,
@@ -16,11 +19,57 @@ import type {
 	BeregningFormData,
 	UtenlandsOppholdFormValues,
 } from './beregningTypes'
-import { erKap19EllerApoteker } from './formConditions'
+import {
+	erKap19EllerApoteker,
+	erLivsvarigAfpAktuell,
+	getLivsvarigAfpBeloep,
+} from './formConditions'
 import type { Grunnbeloep } from './queries'
 
 const toBackendDate = (value: string) =>
 	format(parse(value, DATE_ENDUSER_FORMAT, new Date()), DATE_BACKEND_FORMAT)
+
+export function mapInnvilgetLivsvarigAfp(
+	afp: AfpOffentligLivsvarigDetaljer,
+	uttaksalder: Alder,
+	foedselsdato: string
+) {
+	const uttaksdato = format(
+		calculateUttaksalderAsDate(uttaksalder, foedselsdato),
+		DATE_BACKEND_FORMAT
+	)
+	let valgtPeriode: { virkningFom: string; beloep: number } | undefined
+	for (const periode of afp.maanedligBeloepListe ?? []) {
+		if (
+			!periode.virkningFom ||
+			periode.beloep == null ||
+			!Number.isFinite(periode.beloep) ||
+			periode.beloep < 0
+		) {
+			throw new Error('Mangler gyldig dato eller beløp for livsvarig AFP.')
+		}
+		if (
+			periode.virkningFom <= uttaksdato &&
+			(!valgtPeriode || periode.virkningFom > valgtPeriode.virkningFom)
+		) {
+			valgtPeriode = {
+				virkningFom: periode.virkningFom,
+				beloep: periode.beloep,
+			}
+		}
+	}
+	if (!valgtPeriode) {
+		throw new Error(
+			'Fant ikke AFP-beløp som gjelder ved valgt uttakstidspunkt.'
+		)
+	}
+
+	return {
+		aarligBruttoBeloep: valgtPeriode.beloep * 12,
+		uttakFom: afp.virkningFom ?? valgtPeriode.virkningFom,
+		sistRegulertGrunnbeloep: afp.sistBenyttetGrunnbeloep,
+	}
+}
 
 export const mapUtenlandsperiodeListe = (
 	utenlandsOpphold: UtenlandsOppholdFormValues[]
@@ -56,6 +105,12 @@ export function mapBeregningParamsToRequest(
 
 	const skalBeregneTidsbegrensetOffentligAfp =
 		skalBeregneAfpKap19 || skalBeregneServiceberegnetAfp
+	const livsvarigAfpBeloep =
+		formData.afp === 'ja_offentlig' &&
+		erLivsvarigAfpAktuell({ foedselsdato: person?.foedselsdato, erApoteker })
+			? getLivsvarigAfpBeloep(vedtak)
+			: undefined
+	const livsvarigAfpFom = vedtak?.loependeAlderspensjon?.fom
 
 	const harInntektVedSiden = formData.harInntektVedSidenAvUttak === true
 	const inntektVsaBeloep = harInntektVedSiden
@@ -107,6 +162,13 @@ export function mapBeregningParamsToRequest(
 		simuleringstype = 'ALDERSPENSJON_MED_PRIVAT_AFP'
 	} else if (skalBeregneAfpKap19) {
 		simuleringstype = 'ALDERSPENSJON_MED_TIDSBEGRENSET_OFFENTLIG_AFP'
+	} else if (
+		formData.afp === 'ja_offentlig' &&
+		erLivsvarigAfpAktuell({ foedselsdato: person?.foedselsdato, erApoteker })
+	) {
+		simuleringstype = formData.endringAP
+			? 'ENDRING_ALDERSPENSJON_MED_LIVSVARIG_OFFENTLIG_AFP'
+			: 'ALDERSPENSJON_MED_LIVSVARIG_OFFENTLIG_AFP'
 	}
 
 	if (formData.afp === 'serviceberegning') {
@@ -222,6 +284,15 @@ export function mapBeregningParamsToRequest(
 						inntektMaanedFoerAfp: formData.inntektSisteMaanedFoerUttak,
 						afpOrdning: 'STATLIG',
 					}
-				: undefined,
+				: livsvarigAfpBeloep != null && livsvarigAfpFom != null
+					? {
+							innvilgetLivsvarigAfpListe: [
+								{
+									aarligBruttoBeloep: livsvarigAfpBeloep * 12,
+									uttakFom: livsvarigAfpFom,
+								},
+							],
+						}
+					: undefined,
 	}
 }

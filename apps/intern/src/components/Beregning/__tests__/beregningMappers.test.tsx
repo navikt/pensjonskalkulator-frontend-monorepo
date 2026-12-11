@@ -1,7 +1,111 @@
+import {
+	type AlertQueryResult,
+	SanityContext,
+} from '@pensjonskalkulator-frontend-monorepo/sanity'
 import type { SimuleringMaanedligAlderspensjon } from '@pensjonskalkulator-frontend-monorepo/types'
+import { render, screen } from '@testing-library/react'
+import { IntlProvider } from 'react-intl'
 import { describe, expect, test } from 'vitest'
 
-import { mapAfpToRows, mapAlderspensjonToRows } from '../beregningMappers'
+import {
+	getLivsvarigAfpBeskrivelse,
+	mapAfpToRows,
+	mapAlderspensjonToRows,
+} from '../beregningMappers'
+
+describe('getLivsvarigAfpBeskrivelse', () => {
+	test('viser Sanity-inlinevarsel når AFP-beløpet ikke kunne hentes', () => {
+		const alert: AlertQueryResult[number] = {
+			name: 'beregning.afp-fremtidig-eller-sokt',
+			type: 'inline-message',
+			status: 'warning',
+			infoCardStatus: null,
+			overskrift: null,
+			buttonLabel: null,
+			innhold: [
+				{
+					_type: 'block',
+					_key: 'afp-warning',
+					style: 'normal',
+					markDefs: [],
+					children: [
+						{
+							_type: 'span',
+							_key: 'text',
+							text: 'AFP-varsel fra Sanity.',
+							marks: [],
+						},
+					],
+				},
+			],
+		}
+		const { container } = render(
+			<IntlProvider locale="nb">
+				<SanityContext.Provider
+					value={{
+						alertData: { [alert.name]: alert },
+						guidePanelData: {},
+						readMoreData: {},
+						forbeholdAvsnittData: [],
+						isSanityLoading: false,
+					}}
+				>
+					{getLivsvarigAfpBeskrivelse({
+						afpBeloepKilde: 'NAV_ESTIMERT',
+						livsvarigAFPBeloepFeilet: true,
+					})}
+				</SanityContext.Provider>
+			</IntlProvider>
+		)
+
+		expect(
+			screen.getByTestId('beregning.afp-fremtidig-eller-sokt')
+		).toHaveTextContent('AFP-varsel fra Sanity.')
+		expect(container.querySelector('svg')).toHaveAttribute(
+			'aria-hidden',
+			'true'
+		)
+		expect(container.querySelector('svg')).not.toHaveAttribute('style')
+	})
+
+	test.each([undefined, null, '', '   '])(
+		'viser generell tekst om hentet beløp når TP-navn er %s',
+		(tpOrdningNavn) => {
+			expect(
+				getLivsvarigAfpBeskrivelse({
+					afpBeloepKilde: 'TP_ORDNING',
+					tpOrdningNavn,
+				})
+			).toBe('AFP-beløpet er hentet fra tjenestepensjonsordningen din.')
+		}
+	)
+
+	test.each([
+		{
+			afpBeloepKilde: 'NAV_ESTIMERT' as const,
+			tekst:
+				'AFP-beløpet er estimert av Nav og innebærer ikke en vurdering eller bekreftelse av rett til AFP.',
+		},
+		{
+			afpBeloepKilde: 'TP_ORDNING' as const,
+			tekst: 'AFP-beløpet er hentet fra KLP.',
+		},
+		{
+			afpBeloepKilde: 'VEDTAK' as const,
+			tekst: 'AFP-beløpet er hentet fra brukerens vedtak om alderspensjon.',
+		},
+	])(
+		'velger tekst etter beløpskilden $afpBeloepKilde',
+		({ afpBeloepKilde, tekst }) => {
+			expect(
+				getLivsvarigAfpBeskrivelse({
+					afpBeloepKilde,
+					tpOrdningNavn: ' KLP ',
+				})
+			).toBe(tekst)
+		}
+	)
+})
 
 const baseEntry: SimuleringMaanedligAlderspensjon = {
 	beloep: 20000,

@@ -2,16 +2,15 @@ interface Aldersbestemt {
 	alderAar: number
 }
 
-export function selectByUttakAlder<T extends Aldersbestemt>(
-	liste: T[] | null | undefined,
-	{
-		heltUttakAar,
-		gradertUttakAar,
-	}: {
-		heltUttakAar: number
-		gradertUttakAar?: number
-	}
-): {
+export function selectByUttakAlder<T extends Aldersbestemt>({
+	liste,
+	heltUttakAar,
+	gradertUttakAar,
+}: {
+	liste: T[] | null | undefined
+	heltUttakAar: number
+	gradertUttakAar?: number
+}): {
 	vedHeltUttak: T | null
 	vedGradertUttak: T | null
 } {
