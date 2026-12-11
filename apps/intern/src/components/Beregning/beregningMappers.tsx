@@ -285,37 +285,36 @@ export type ServiceberegnetAfpResult = NonNullable<
 >
 
 export function getLivsvarigAfpBeskrivelse({
-	harVedtakAP,
-	harVedtakLivsvarigAFP,
-	harLivsvarigAfpBeloepIVedtak,
+	afpBeloepKilde,
 	tpOrdningNavn,
 	livsvarigAFPBeloepFeilet,
 }: {
-	harVedtakAP: boolean
-	harVedtakLivsvarigAFP: boolean
-	harLivsvarigAfpBeloepIVedtak: boolean
+	afpBeloepKilde: LivsvarigOffentligAFP['afpBeloepKilde']
 	tpOrdningNavn?: string | null
 	livsvarigAFPBeloepFeilet?: boolean
 }): ReactNode {
-	if (harLivsvarigAfpBeloepIVedtak) {
-		return 'AFP-beløpet er hentet fra brukerens vedtak om alderspensjon.'
+	let beskrivelse: string
+
+	switch (afpBeloepKilde) {
+		case 'VEDTAK':
+			return 'AFP-beløpet er hentet fra brukerens vedtak om alderspensjon.'
+		case 'TP_ORDNING':
+			beskrivelse = `AFP-beløpet er hentet fra ${tpOrdningNavn?.trim() || 'brukerens tjenestepensjonsordning'}.`
+			break
+		case 'NAV_ESTIMERT':
+		default:
+			beskrivelse =
+				'AFP-beløpet er estimert av Nav og innebærer ikke en vurdering eller bekreftelse av rett til AFP.'
 	}
 
-	if (harVedtakAP || harVedtakLivsvarigAFP) {
-		const normalAlert = tpOrdningNavn?.trim()
-			? `AFP-beløpet er hentet fra ${tpOrdningNavn.trim()}.`
-			: 'AFP-beløpet er estimert av Nav og innebærer ikke en vurdering eller bekreftelse av rett til AFP.'
-
-		return livsvarigAFPBeloepFeilet ? (
-			<VStack gap="space-8">
-				{normalAlert}
-				<SanityAlert id="beregning.afp-fremtidig-eller-sokt" />
-			</VStack>
-		) : (
-			normalAlert
-		)
-	}
-	return 'AFP-beløpet er estimert av Nav og innebærer ikke en vurdering eller bekreftelse av rett til AFP.'
+	return livsvarigAFPBeloepFeilet ? (
+		<VStack gap="space-8">
+			{beskrivelse}
+			<SanityAlert id="beregning.afp-fremtidig-eller-sokt" />
+		</VStack>
+	) : (
+		beskrivelse
+	)
 }
 
 export function mapLivsvarigOffentligAfpToRows(

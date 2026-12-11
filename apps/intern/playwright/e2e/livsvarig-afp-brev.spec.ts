@@ -131,6 +131,16 @@ test.describe('Livsvarig AFP i brev', () => {
 			beskrivelse: hentetBeskrivelse,
 		},
 		{
+			navn: 'AFP-vedtak uten navn på tjenestepensjonsordningen',
+			harVedtakAP: false,
+			harVedtakLivsvarigAFP: true,
+			tpOrdningNavn: undefined,
+			beskrivelse: hentetBeskrivelse.replace(
+				'KLP',
+				'tjenestepensjonsordningen din'
+			),
+		},
+		{
 			navn: 'AP- og AFP-vedtak',
 			harVedtakAP: true,
 			harVedtakLivsvarigAFP: true,
@@ -169,10 +179,18 @@ test.describe('Livsvarig AFP i brev', () => {
 					fremtidigAlderspensjon: { grad: 100, fom: '2031-05-01' },
 				})
 			}
+			const afpBeloepKilde = scenario.harVedtakLivsvarigAFP
+				? 'TP_ORDNING'
+				: 'NAV_ESTIMERT'
 			await mockApi(page, API_URLS.SIMULERING, MOCK_FILES.SIMULERING_V1, {
 				livsvarigOffentligAfpListe: [
-					foersteUtbetaling,
-					{ alderAar: 67, maanedligBeloep: 8500, aarligBeloep: 102000 },
+					{ ...foersteUtbetaling, afpBeloepKilde },
+					{
+						alderAar: 67,
+						maanedligBeloep: 8500,
+						aarligBeloep: 102000,
+						afpBeloepKilde,
+					},
 				],
 				maanedligAlderspensjonForKnekkpunkter: {
 					vedGradertUttak: { beloep: 10000, inntektspensjonBeloep: 10000 },
@@ -233,9 +251,10 @@ test.describe('Livsvarig AFP i brev', () => {
 				await expect(
 					page
 						.getByTestId('beregning-section-gradert')
-						.getByText(`AFP-beløpet er hentet fra ${scenario.tpOrdningNavn}.`, {
-							exact: true,
-						})
+						.getByText(
+							`AFP-beløpet er hentet fra ${scenario.tpOrdningNavn ?? 'brukerens tjenestepensjonsordning'}.`,
+							{ exact: true }
+						)
 				).toBeVisible()
 			}
 
@@ -265,7 +284,7 @@ test.describe('Livsvarig AFP i brev', () => {
 					}),
 					afpOffentligLivsvarig: {
 						beskrivelse: scenario.beskrivelse,
-						beloep: foersteUtbetaling,
+						beloep: { ...foersteUtbetaling, afpBeloepKilde },
 					},
 				})
 			)

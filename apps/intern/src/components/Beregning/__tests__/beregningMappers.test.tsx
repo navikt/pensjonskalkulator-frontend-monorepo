@@ -51,10 +51,7 @@ describe('getLivsvarigAfpBeskrivelse', () => {
 					}}
 				>
 					{getLivsvarigAfpBeskrivelse({
-						harVedtakAP: true,
-						harVedtakLivsvarigAFP: false,
-						harLivsvarigAfpBeloepIVedtak: false,
-						tpOrdningNavn: 'KLP',
+						afpBeloepKilde: 'NAV_ESTIMERT',
 						livsvarigAFPBeloepFeilet: true,
 					})}
 				</SanityContext.Provider>
@@ -72,67 +69,38 @@ describe('getLivsvarigAfpBeskrivelse', () => {
 	})
 
 	test.each([undefined, null, '', '   '])(
-		'viser tekst om estimat når TP-navn er %s',
+		'viser generell tekst om hentet beløp når TP-navn er %s',
 		(tpOrdningNavn) => {
 			expect(
 				getLivsvarigAfpBeskrivelse({
-					harVedtakAP: true,
-					harVedtakLivsvarigAFP: false,
-					harLivsvarigAfpBeloepIVedtak: false,
+					afpBeloepKilde: 'TP_ORDNING',
 					tpOrdningNavn,
 				})
-			).toBe(
-				'AFP-beløpet er estimert av Nav og innebærer ikke en vurdering eller bekreftelse av rett til AFP.'
-			)
+			).toBe('AFP-beløpet er hentet fra brukerens tjenestepensjonsordning.')
 		}
 	)
 
 	test.each([
 		{
-			harVedtakAP: false,
-			harVedtakLivsvarigAFP: false,
-			harLivsvarigAfpBeloepIVedtak: false,
+			afpBeloepKilde: 'NAV_ESTIMERT' as const,
 			tekst:
 				'AFP-beløpet er estimert av Nav og innebærer ikke en vurdering eller bekreftelse av rett til AFP.',
 		},
 		{
-			harVedtakAP: true,
-			harVedtakLivsvarigAFP: false,
-			harLivsvarigAfpBeloepIVedtak: false,
+			afpBeloepKilde: 'TP_ORDNING' as const,
 			tekst: 'AFP-beløpet er hentet fra KLP.',
 		},
 		{
-			harVedtakAP: false,
-			harVedtakLivsvarigAFP: true,
-			harLivsvarigAfpBeloepIVedtak: false,
-			tekst: 'AFP-beløpet er hentet fra KLP.',
-		},
-		{
-			harVedtakAP: true,
-			harVedtakLivsvarigAFP: true,
-			harLivsvarigAfpBeloepIVedtak: true,
+			afpBeloepKilde: 'VEDTAK' as const,
 			tekst: 'AFP-beløpet er hentet fra brukerens vedtak om alderspensjon.',
 		},
-		{
-			harVedtakAP: true,
-			harVedtakLivsvarigAFP: true,
-			harLivsvarigAfpBeloepIVedtak: false,
-			tekst: 'AFP-beløpet er hentet fra KLP.',
-		},
 	])(
-		'velger tekst med AP-vedtak $harVedtakAP, AFP-vedtak $harVedtakLivsvarigAFP og AFP-beløp i vedtak $harLivsvarigAfpBeloepIVedtak',
-		({
-			harVedtakAP,
-			harVedtakLivsvarigAFP,
-			harLivsvarigAfpBeloepIVedtak,
-			tekst,
-		}) => {
+		'velger tekst etter beløpskilden $afpBeloepKilde',
+		({ afpBeloepKilde, tekst }) => {
 			expect(
 				getLivsvarigAfpBeskrivelse({
-					harVedtakAP,
-					harVedtakLivsvarigAFP,
-					harLivsvarigAfpBeloepIVedtak,
-					tpOrdningNavn: 'KLP',
+					afpBeloepKilde,
+					tpOrdningNavn: ' KLP ',
 				})
 			).toBe(tekst)
 		}

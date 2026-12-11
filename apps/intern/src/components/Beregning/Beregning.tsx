@@ -3,6 +3,7 @@ import {
 	SanityKortforbehold,
 	SanityVilkaarligForbehold,
 } from '@pensjonskalkulator-frontend-monorepo/sanity'
+import type { LivsvarigOffentligAFP } from '@pensjonskalkulator-frontend-monorepo/types'
 import {
 	isFoedtEtter1963,
 	isOvergangskull,
@@ -27,7 +28,6 @@ import {
 import {
 	erKap19EllerApoteker,
 	erLivsvarigAfpAktuell,
-	getLivsvarigAfpBeloep,
 } from '../../api/formConditions'
 import { mapBeregningParamsToRequest } from '../../api/mapBeregningParams'
 import { mapBeregningResultToLagreSpec } from '../../api/mapLagreSimulering'
@@ -264,6 +264,11 @@ export const Beregning = () => {
 		}
 	}
 
+	const livsvarigAfpIEgenSeksjon =
+		offentligAfpIEgenSeksjon?.type === 'livsvarig'
+			? offentligAfpIEgenSeksjon.entry
+			: undefined
+
 	const aktivRequest = aktivBeregning
 		? mapBeregningParamsToRequest(
 				aktivBeregning,
@@ -365,15 +370,13 @@ export const Beregning = () => {
 		Boolean(aktivBeregning?.epsHarPensjon) ||
 		Boolean(aktivBeregning?.epsHarInntektOver2G)
 
-	const livsvarigAfpBeskrivelse = getLivsvarigAfpBeskrivelse({
-		harVedtakAP: Boolean(
-			vedtak?.loependeAlderspensjon || vedtak?.fremtidigAlderspensjon
-		),
-		harVedtakLivsvarigAFP: Boolean(livsvarigAfp?.harLivsvarigOffentligAfp),
-		harLivsvarigAfpBeloepIVedtak: getLivsvarigAfpBeloep(vedtak) != null,
-		tpOrdningNavn: beregning.livsvarigAfpTpOrdningNavn,
-		livsvarigAFPBeloepFeilet: Boolean(beregning.livsvarigAfpBeloepFeilet),
-	})
+	const beskrivLivsvarigAfp = (entry?: LivsvarigOffentligAFP | null) =>
+		entry &&
+		getLivsvarigAfpBeskrivelse({
+			afpBeloepKilde: entry.afpBeloepKilde,
+			tpOrdningNavn: beregning.livsvarigAfpTpOrdningNavn,
+			livsvarigAFPBeloepFeilet: beregning.livsvarigAfpBeloepFeilet,
+		})
 
 	const sectionCommonProps = {
 		tableCount,
@@ -383,7 +386,6 @@ export const Beregning = () => {
 		grunnbeloep: grunnbeloep?.grunnbeløp,
 		simulererMedGjenlevenderett,
 		reducedGrunnpensjon,
-		livsvarigAfpBeskrivelse,
 	}
 	const showCheckboxOnAfpKap19 =
 		!visGradertUttaksseksjon &&
@@ -403,6 +405,9 @@ export const Beregning = () => {
 			entry={gradertMaanedligAlderspensjon ?? undefined}
 			visPrivatAfp={harAfpPrivat}
 			privatAfp={afpPrivatVedGradertUttak ?? undefined}
+			livsvarigAfpBeskrivelse={beskrivLivsvarigAfp(
+				livsvarigOffentligAfpVedUttak.vedGradertUttak
+			)}
 			livsvarigOffentligAfp={
 				visLivsvarigOffentligAfp
 					? (livsvarigOffentligAfpVedUttak.vedGradertUttak ?? undefined)
@@ -433,6 +438,9 @@ export const Beregning = () => {
 				entry={normertMaanedligAlderspensjon ?? undefined}
 				visPrivatAfp={harAfpPrivat}
 				privatAfp={afpPrivatVed67Aar ?? undefined}
+				livsvarigAfpBeskrivelse={beskrivLivsvarigAfp(
+					livsvarigOffentligAfpVed67Aar
+				)}
 				livsvarigOffentligAfp={
 					visLivsvarigOffentligAfp
 						? (livsvarigOffentligAfpVed67Aar ?? undefined)
@@ -545,16 +553,15 @@ export const Beregning = () => {
 							{!erServiceberegning && offentligAfpIEgenSeksjon && (
 								<AfpBeregningSection
 									title={
-										offentligAfpIEgenSeksjon.type === 'livsvarig'
-											? formatAfpTitle(
-													offentligAfpIEgenSeksjon.entry.alderAar,
-													0
-												)
+										livsvarigAfpIEgenSeksjon
+											? formatAfpTitle(livsvarigAfpIEgenSeksjon.alderAar, 0)
 											: titleHeltUttak
 									}
 									tableCount={tableCount}
 									afp={offentligAfpIEgenSeksjon}
-									livsvarigAfpBeskrivelse={livsvarigAfpBeskrivelse}
+									livsvarigAfpBeskrivelse={beskrivLivsvarigAfp(
+										livsvarigAfpIEgenSeksjon
+									)}
 									testId="beregning-section-offentlig-afp"
 									visAarsbelop={visAarsbelop}
 									showVisAarsbelopCheckbox={showCheckboxOnAfpKap19}
@@ -567,37 +574,39 @@ export const Beregning = () => {
 								Ved tidsbegrenset AFP vises AP fra 67 år.
 								Uten AP er livsvarig AFP allerede vist i egen seksjon og skal ikke gjentas her.
 							*/}
-							{!erServiceberegning &&
-								offentligAfpIEgenSeksjon?.type !== 'livsvarig' && (
-									<BeregningSection
-										title={
-											skalBeregneAfpKap19
-												? formatAlderTitle(67, 0, normertUttakDato)
-												: titleHeltUttak
-										}
-										{...sectionCommonProps}
-										entry={
-											skalBeregneAfpKap19
-												? (normertMaanedligAlderspensjon ?? undefined)
-												: (helMaanedligAlderspensjon ?? undefined)
-										}
-										visPrivatAfp={harAfpPrivat}
-										privatAfp={afpPrivatVedHeltUttak ?? undefined}
-										livsvarigOffentligAfp={
-											visLivsvarigOffentligAfp
-												? (livsvarigOffentligAfpVedUttak.vedHeltUttak ??
-													undefined)
-												: undefined
-										}
-										visKronetillegg={(heltUttakAlder.aar ?? 0) < 67}
-										alderspensjonGrad={100}
-										visAarsbelop={visAarsbelop}
-										testId="beregning-section-helt"
-										showVisAarsbelopCheckbox={showCheckboxOnHelt}
-										harGjenlevenderett={harGjenlevenderett}
-										onVisAarsbelopChange={setVisAarsbelop}
-									/>
-								)}
+							{!erServiceberegning && !livsvarigAfpIEgenSeksjon && (
+								<BeregningSection
+									title={
+										skalBeregneAfpKap19
+											? formatAlderTitle(67, 0, normertUttakDato)
+											: titleHeltUttak
+									}
+									{...sectionCommonProps}
+									entry={
+										skalBeregneAfpKap19
+											? (normertMaanedligAlderspensjon ?? undefined)
+											: (helMaanedligAlderspensjon ?? undefined)
+									}
+									visPrivatAfp={harAfpPrivat}
+									privatAfp={afpPrivatVedHeltUttak ?? undefined}
+									livsvarigAfpBeskrivelse={beskrivLivsvarigAfp(
+										livsvarigOffentligAfpVedUttak.vedHeltUttak
+									)}
+									livsvarigOffentligAfp={
+										visLivsvarigOffentligAfp
+											? (livsvarigOffentligAfpVedUttak.vedHeltUttak ??
+												undefined)
+											: undefined
+									}
+									visKronetillegg={(heltUttakAlder.aar ?? 0) < 67}
+									alderspensjonGrad={100}
+									visAarsbelop={visAarsbelop}
+									testId="beregning-section-helt"
+									showVisAarsbelopCheckbox={showCheckboxOnHelt}
+									harGjenlevenderett={harGjenlevenderett}
+									onVisAarsbelopChange={setVisAarsbelop}
+								/>
+							)}
 
 							{/*
 								Privat og livsvarig offentlig AFP: ekstra seksjon ved 67 år etter helt uttak
