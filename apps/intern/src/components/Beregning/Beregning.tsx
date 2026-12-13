@@ -624,6 +624,7 @@ export const Beregning = () => {
 								heltUttakAlder={heltUttakAlder}
 								person={person}
 								aktivBeregning={aktivBeregning}
+								vedtak={vedtak}
 							/>
 						)}
 						<Divider customMargin="32px" />

@@ -3340,6 +3340,7 @@ export interface components {
 			aarligInntektOgPensjonListe?:
 				| components['schemas']['LagreAarligInntektOgPensjonDto'][]
 				| null
+			visAfpIAarsoversikt?: boolean | null
 			pensjonsopptjeningListe?:
 				| components['schemas']['LagrePensjonsopptjeningDto'][]
 				| null

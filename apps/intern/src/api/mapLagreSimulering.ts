@@ -263,20 +263,17 @@ export function mapBeregningResultToLagreSpec(
 			isAlderLikEllerOverAnnenAlder(heltUttakAlder, { aar: 67, maaneder: 0 }) &&
 				simulererEndringMedAfpPrivat
 		)
-	const aarligInntektFoerUttakBeloep =
-		aktivBeregning?.afp !== 'serviceberegning'
-			? (aktivBeregning?.aarligInntektFoerUttakBeloep ?? 0)
-			: 0
-	const aarligInntektOgPensjonListe = buildTableRows({
+	const { rows, visAfpKolonne } = buildTableRows({
 		alderspensjonListe: result.alderspensjonListe,
 		privatAfpListe: result.privatAfpListe,
 		tidsbegrensetOffentligAfp: result.tidsbegrensetOffentligAfp,
 		serviceberegnetAfp: result.serviceberegnetAfp,
-		aarligInntektFoerUttakBeloep,
 		heltUttakAlder,
 		aktivBeregning,
 		person,
-	}).map((row) => ({
+		vedtak,
+	})
+	const aarligInntektOgPensjonListe = rows.map((row) => ({
 		alderLabel: row.alderLabel,
 		alderspensjon: row.alderspensjon,
 		avtalefestetPensjon: row.afp,
@@ -381,6 +378,7 @@ export function mapBeregningResultToLagreSpec(
 			beloep: opptjening.pensjonsgivendeInntektBeloep,
 		})),
 		aarligInntektOgPensjonListe,
+		visAfpIAarsoversikt: visAfpKolonne,
 		pensjonsopptjeningListe,
 		simuleringsinformasjon: {
 			gradertUttakInformasjon: harTidsbegrensetOffentligAfp

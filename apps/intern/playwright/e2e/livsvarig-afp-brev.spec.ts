@@ -247,6 +247,13 @@ test.describe('Livsvarig AFP i brev', () => {
 					.getByTestId('beregning-section-gradert')
 					.getByRole('row', { name: /Livsvarig AFP/ })
 			).toContainText('8 347')
+			const aarsoversikt = page.getByRole('table', {
+				name: 'Årlig inntekt og pensjon',
+			})
+			await expect(aarsoversikt).toBeVisible()
+			await expect(
+				aarsoversikt.getByRole('columnheader', { name: 'Avtalefestet pensjon' })
+			).toHaveCount(0)
 			if (scenario.harVedtakLivsvarigAFP) {
 				await expect(
 					page
@@ -288,6 +295,7 @@ test.describe('Livsvarig AFP i brev', () => {
 						beloep: foersteUtbetaling,
 					},
 					afpOffentligTidsbegrenset: null,
+					visAfpIAarsoversikt: false,
 				})
 			)
 		})

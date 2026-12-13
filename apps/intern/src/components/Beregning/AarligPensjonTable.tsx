@@ -4,6 +4,7 @@ import type {
 	SimuleringAfpPrivat,
 	SimuleringAlderspensjon,
 	TidsbegrensetOffentligAFP,
+	Vedtak,
 } from '@pensjonskalkulator-frontend-monorepo/types'
 import {
 	type Alder,
@@ -40,6 +41,7 @@ interface AarligPensjonTableProps {
 	heltUttakAlder: Alder
 	aktivBeregning?: BeregningParams | null
 	person?: PersonInternV1 | null
+	vedtak?: Vedtak
 }
 
 const formatNOK = (value: number): string =>
@@ -74,35 +76,40 @@ export function buildTableRows({
 	privatAfpListe,
 	tidsbegrensetOffentligAfp,
 	serviceberegnetAfp,
-	aarligInntektFoerUttakBeloep,
 	heltUttakAlder,
 	aktivBeregning,
 	person,
-}: {
-	alderspensjonListe: SimuleringAlderspensjon[]
-	privatAfpListe: SimuleringAfpPrivat[] | null | undefined
-	tidsbegrensetOffentligAfp: TidsbegrensetOffentligAFP | null | undefined
-	serviceberegnetAfp: ServiceberegnetAfp | null | undefined
-	aarligInntektFoerUttakBeloep: number
-	heltUttakAlder: Alder
-	aktivBeregning?: BeregningParams | null
-	person?: PersonInternV1 | null
-}): TableRow[] {
+	vedtak,
+}: AarligPensjonTableProps): {
+	rows: TableRow[]
+	visAfpKolonne: boolean
+} {
 	const sisteAar = getSisteAar(aktivBeregning)
+	const erServiceberegning = aktivBeregning?.afp === 'serviceberegning'
+	const harPrivatAfp =
+		!erServiceberegning &&
+		(aktivBeregning?.afp === 'ja_privat' ||
+			aktivBeregning?.endringAfpPrivat === true)
+	const harTidsbegrensetOffentligAfp =
+		!erServiceberegning &&
+		(aktivBeregning?.afp === 'ja_offentlig' ||
+			Boolean(vedtak?.tidsbegrensetOffentligAfpFom))
 
 	const alderspensjonSerie = buildAlderspensjonSerie(
 		alderspensjonListe,
 		sisteAar
 	)
 	const afpSerie = buildAfpSerie(
-		privatAfpListe,
-		tidsbegrensetOffentligAfp,
+		harPrivatAfp ? privatAfpListe : undefined,
+		harTidsbegrensetOffentligAfp ? tidsbegrensetOffentligAfp : undefined,
 		heltUttakAlder,
 		sisteAar,
-		serviceberegnetAfp
+		erServiceberegning ? serviceberegnetAfp : undefined
 	)
 	const inntektSerie = buildInntektSerie({
-		aarligInntektFoerUttakBeloep,
+		aarligInntektFoerUttakBeloep: erServiceberegning
+			? 0
+			: (aktivBeregning?.aarligInntektFoerUttakBeloep ?? 0),
 		aktivBeregning,
 		person,
 	})
@@ -140,9 +147,7 @@ export function buildTableRows({
 			a.inntekt === b.inntekt
 	)
 
-	const erServiceberegning = aktivBeregning?.afp === 'serviceberegning'
-
-	return groups.map((group, idx) => {
+	const rows = groups.map((group, idx) => {
 		const first = group[0]
 		const last = group.at(-1)!
 		const isLastGroup = idx === groups.length - 1
@@ -163,38 +168,18 @@ export function buildTableRows({
 			inntekt: first.inntekt,
 		}
 	})
+
+	return { rows, visAfpKolonne: afpMap.length > 0 }
 }
 
-export const AarligPensjonTable = ({
-	alderspensjonListe,
-	privatAfpListe,
-	tidsbegrensetOffentligAfp,
-	serviceberegnetAfp,
-	heltUttakAlder,
-	aktivBeregning,
-	person,
-}: AarligPensjonTableProps) => {
-	const aarligInntektFoerUttakBeloep =
-		aktivBeregning?.afp !== 'serviceberegning'
-			? (aktivBeregning?.aarligInntektFoerUttakBeloep ?? 0)
-			: 0
-
-	const rows = buildTableRows({
-		alderspensjonListe,
-		privatAfpListe,
-		tidsbegrensetOffentligAfp,
-		serviceberegnetAfp,
-		aarligInntektFoerUttakBeloep,
-		heltUttakAlder,
-		aktivBeregning,
-		person,
-	})
+export const AarligPensjonTable = (props: AarligPensjonTableProps) => {
+	const { rows, visAfpKolonne } = buildTableRows(props)
 
 	if (rows.length === 0) return null
 
-	const visAfpKolonne = rows.some((r) => r.afp > 0)
 	const visInntektKolonne = rows.some((r) => r.inntekt > 0)
-	const visAlderspensjonKolonne = aktivBeregning?.afp !== 'serviceberegning'
+	const visAlderspensjonKolonne =
+		props.aktivBeregning?.afp !== 'serviceberegning'
 
 	return (
 		<>

@@ -56,6 +56,39 @@ describe('lagring av livsvarig offentlig AFP', () => {
 		alderMdHeltUttak: 0,
 	}
 
+	test('holder livsvarig offentlig AFP utenfor årsoversikten i brevet', () => {
+		const resultatUtenAfp = {
+			...result,
+			alderspensjonListe: [{ alderAar: 65, beloep: 120000 }],
+		}
+		const beregning = { ...afpFormData, uttaksgrad: 100 }
+		const spec = mapBeregningResultToLagreSpec(
+			{
+				...resultatUtenAfp,
+				livsvarigOffentligAfpListe: [foersteUtbetaling],
+			},
+			'1964-04-30',
+			beregning
+		)
+		const specUtenAfp = mapBeregningResultToLagreSpec(
+			resultatUtenAfp,
+			'1964-04-30',
+			beregning
+		)
+
+		expect(spec.visAfpIAarsoversikt).toBe(false)
+		expect(spec.aarligInntektOgPensjonListe).toEqual(
+			specUtenAfp.aarligInntektOgPensjonListe
+		)
+		expect(spec.aarligInntektOgPensjonListe).toContainEqual(
+			expect.objectContaining({
+				alderspensjon: 120000,
+				avtalefestetPensjon: 0,
+			})
+		)
+		expect(spec.afpOffentligLivsvarig?.beloep.aarligBeloep).toBe(50082)
+	})
+
 	test.each([50, 100])(
 		'lagrer AP-tidspunkter og månedsbeløp ved %s prosent uttak med livsvarig AFP',
 		(uttaksgrad) => {
@@ -288,6 +321,127 @@ describe('lagring av livsvarig offentlig AFP', () => {
 
 			expect(spec.afpOffentligLivsvarig).toBeNull()
 		}
+	)
+})
+
+const privatAfpMedNullKroner = [
+	{
+		alderAar: 65,
+		aarligBeloep: 0,
+		kompensasjonstillegg: 0,
+		kronetillegg: 0,
+		livsvarig: 0,
+	},
+]
+const offentligAfpMedNullKroner = {
+	alderAar: 65,
+	totaltAfpBeloep: 0,
+	tidligereArbeidsinntekt: 0,
+	grunnbeloep: 0,
+	sluttpoengtall: 0,
+	trygdetid: 40,
+	poengaarTom1991: 0,
+	poengaarFom1992: 0,
+	grunnpensjon: 0,
+	tilleggspensjon: 0,
+	afpTillegg: 0,
+	saertillegg: 0,
+	afpGrad: 100,
+	erAvkortet: false,
+	fremtidigePensjonspoeng: 0,
+}
+
+test.each([
+	{ afp: 'ja_privat', resultat: {}, visAfp: false },
+	{ afp: 'ja_offentlig', resultat: {}, visAfp: false },
+	{
+		afp: 'ja_privat',
+		resultat: { privatAfpListe: privatAfpMedNullKroner },
+		visAfp: true,
+	},
+	{
+		afp: 'ja_offentlig',
+		resultat: { tidsbegrensetOffentligAfp: offentligAfpMedNullKroner },
+		visAfp: true,
+	},
+	{
+		afp: 'nei',
+		endringAfpPrivat: true,
+		resultat: { privatAfpListe: privatAfpMedNullKroner },
+		visAfp: true,
+	},
+	{
+		afp: 'nei',
+		vedtak: { harVedtak: true, tidsbegrensetOffentligAfpFom: '2025-05-01' },
+		resultat: { tidsbegrensetOffentligAfp: offentligAfpMedNullKroner },
+		visAfp: true,
+	},
+	{
+		afp: 'nei',
+		endringAfpPrivat: true,
+		resultat: {},
+		visAfp: false,
+	},
+] satisfies {
+	afp: 'ja_privat' | 'ja_offentlig' | 'nei'
+	endringAfpPrivat?: boolean
+	vedtak?: Vedtak
+	resultat: Pick<
+		BeregningResult,
+		'privatAfpListe' | 'tidsbegrensetOffentligAfp'
+	>
+	visAfp: boolean
+}[])(
+	'sender visAfpIAarsoversikt=$visAfp til brevet ved $afp, resultat $resultat, privat AFP-vedtak $endringAfpPrivat og vedtak $vedtak',
+	({ afp, endringAfpPrivat, vedtak, resultat, visAfp }) => {
+		const spec = mapBeregningResultToLagreSpec(
+			{
+				...resultat,
+				alderspensjonListe: [{ alderAar: 65, beloep: 120000 }],
+				opptjeningListe: [],
+				vilkaarsproevingsresultat: { erInnvilget: true },
+			},
+			'1964-04-30',
+			{
+				...defaultBeregningFormData,
+				afp,
+				endringAfpPrivat,
+				alderAarUttak: 65,
+				uttaksgrad: 100,
+			},
+			undefined,
+			undefined,
+			undefined,
+			vedtak
+		)
+
+		expect(spec.visAfpIAarsoversikt).toBe(visAfp)
+		expect(spec.aarligInntektOgPensjonListe?.[0]?.avtalefestetPensjon).toBe(0)
+	}
+)
+
+test('beholder serviceberegnet AFP i årsoversikten i brevgrunnlaget', () => {
+	const spec = mapBeregningResultToLagreSpec(
+		{
+			alderspensjonListe: [],
+			opptjeningListe: [],
+			vilkaarsproevingsresultat: { erInnvilget: true },
+			serviceberegnetAfp: {
+				beregnetAfp: { grunnpensjon: 6000, tilleggspensjon: 4000 },
+			},
+		},
+		'1962-04-30',
+		{
+			...defaultBeregningFormData,
+			afp: 'serviceberegning',
+			alderAarUttak: 65,
+			alderMdUttak: 0,
+		}
+	)
+
+	expect(spec.visAfpIAarsoversikt).toBe(true)
+	expect(spec.aarligInntektOgPensjonListe).toContainEqual(
+		expect.objectContaining({ avtalefestetPensjon: 120000 })
 	)
 })
 
