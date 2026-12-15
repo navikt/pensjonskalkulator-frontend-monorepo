@@ -287,11 +287,11 @@ export type ServiceberegnetAfpResult = NonNullable<
 export function getLivsvarigAfpBeskrivelse({
 	afpBeloepKilde,
 	tpOrdningNavn,
-	livsvarigAFPBeloepFeilet,
+	livsvarigAfpIkkeInnvilget,
 }: {
 	afpBeloepKilde: LivsvarigOffentligAFP['afpBeloepKilde']
 	tpOrdningNavn?: string | null
-	livsvarigAFPBeloepFeilet?: boolean
+	livsvarigAfpIkkeInnvilget?: boolean
 }): ReactNode {
 	let beskrivelse: string
 
@@ -307,7 +307,7 @@ export function getLivsvarigAfpBeskrivelse({
 				'AFP-beløpet er estimert av Nav og innebærer ikke en vurdering eller bekreftelse av rett til AFP.'
 	}
 
-	return livsvarigAFPBeloepFeilet ? (
+	return livsvarigAfpIkkeInnvilget ? (
 		<VStack gap="space-8">
 			{beskrivelse}
 			<SanityAlert id="beregning.afp-fremtidig-eller-sokt" />

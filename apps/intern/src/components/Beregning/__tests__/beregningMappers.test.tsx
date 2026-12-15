@@ -1,10 +1,5 @@
-import {
-	type AlertQueryResult,
-	SanityContext,
-} from '@pensjonskalkulator-frontend-monorepo/sanity'
 import type { SimuleringMaanedligAlderspensjon } from '@pensjonskalkulator-frontend-monorepo/types'
 import { render, screen } from '@testing-library/react'
-import { IntlProvider } from 'react-intl'
 import { describe, expect, test } from 'vitest'
 
 import {
@@ -14,58 +9,19 @@ import {
 } from '../beregningMappers'
 
 describe('getLivsvarigAfpBeskrivelse', () => {
-	test('viser Sanity-inlinevarsel når AFP-beløpet ikke kunne hentes', () => {
-		const alert: AlertQueryResult[number] = {
-			name: 'beregning.afp-fremtidig-eller-sokt',
-			type: 'inline-message',
-			status: 'warning',
-			infoCardStatus: null,
-			overskrift: null,
-			buttonLabel: null,
-			innhold: [
-				{
-					_type: 'block',
-					_key: 'afp-warning',
-					style: 'normal',
-					markDefs: [],
-					children: [
-						{
-							_type: 'span',
-							_key: 'text',
-							text: 'AFP-varsel fra Sanity.',
-							marks: [],
-						},
-					],
-				},
-			],
-		}
-		const { container } = render(
-			<IntlProvider locale="nb">
-				<SanityContext.Provider
-					value={{
-						alertData: { [alert.name]: alert },
-						guidePanelData: {},
-						readMoreData: {},
-						forbeholdAvsnittData: [],
-						isSanityLoading: false,
-					}}
-				>
-					{getLivsvarigAfpBeskrivelse({
-						afpBeloepKilde: 'NAV_ESTIMERT',
-						livsvarigAFPBeloepFeilet: true,
-					})}
-				</SanityContext.Provider>
-			</IntlProvider>
+	test('viser varsel når AFP ikke er innvilget og Nav estimerer beløpet', () => {
+		render(
+			getLivsvarigAfpBeskrivelse({
+				afpBeloepKilde: 'NAV_ESTIMERT',
+				livsvarigAfpIkkeInnvilget: true,
+			})
 		)
 
 		expect(
-			screen.getByTestId('beregning.afp-fremtidig-eller-sokt')
-		).toHaveTextContent('AFP-varsel fra Sanity.')
-		expect(container.querySelector('svg')).toHaveAttribute(
-			'aria-hidden',
-			'true'
-		)
-		expect(container.querySelector('svg')).not.toHaveAttribute('style')
+			screen.getByText(
+				'AFP er ikke innvilget. Beløpet er derfor estimert av Nav.'
+			)
+		).toBeVisible()
 	})
 
 	test.each([undefined, null, '', '   '])(

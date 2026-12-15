@@ -175,14 +175,16 @@ export const BeregningForm = () => {
 		isFoedtEtter1963(person?.foedselsdato) &&
 		afp === 'ja_offentlig'
 
-	const visLivsvarigAfpOppslagFeilet =
-		visLivsvarigAfp &&
-		afp === 'ja_offentlig' &&
-		(livsvarigAfpStatusFeilet || beregning?.livsvarigAfpOppslagFeilet === true)
-
-	const livsvarigAfpFeilAlertId = visLivsvarigAfpOppslagFeilet
-		? 'afp.klarte-ikke-sjekke-livsvarig'
-		: null
+	const livsvarigAfpBeloepFeil = beregning?.livsvarigAfpBeloepFeil
+	const livsvarigAfpFeilAlertId =
+		livsvarigAfpBeloepFeil === 'Response not OK'
+			? 'afp.klarte-ikke-hente-beløp-livsvarig'
+			: livsvarigAfpBeloepFeil === '503' || livsvarigAfpStatusFeilet
+				? 'afp.klarte-ikke-sjekke-livsvarig'
+				: null
+	const livsvarigAfpFeilAlert = livsvarigAfpFeilAlertId ? (
+		<SanityAlert id={livsvarigAfpFeilAlertId} className={styles.sanityAlert} />
+	) : null
 
 	useEffect(() => {
 		if (
@@ -474,12 +476,7 @@ export const BeregningForm = () => {
 									id="beregning.livsvarig-AFP-forvaltes-ikke"
 									className={styles.sanityAlert}
 								/>
-								{livsvarigAfpFeilAlertId && (
-									<SanityAlert
-										id={livsvarigAfpFeilAlertId}
-										className={styles.sanityAlert}
-									/>
-								)}
+								{livsvarigAfpFeilAlert}
 							</VStack>
 						)}
 						{visApotekerLivsvarigAlert && (
@@ -515,12 +512,7 @@ export const BeregningForm = () => {
 									id="beregning.livsvarig-AFP-forvaltes-ikke"
 									className={styles.sanityAlert}
 								/>
-								{livsvarigAfpFeilAlertId && (
-									<SanityAlert
-										id={livsvarigAfpFeilAlertId}
-										className={styles.sanityAlert}
-									/>
-								)}
+								{livsvarigAfpFeilAlert}
 							</VStack>
 						)}
 					</VStack>

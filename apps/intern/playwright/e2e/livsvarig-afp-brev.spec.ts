@@ -165,7 +165,7 @@ test.describe('Livsvarig AFP i brev', () => {
 				harLivsvarigOffentligAfp: scenario.harVedtakLivsvarigAFP,
 			})
 			await mockApi(page, API_URLS.LIVSVARIG_AFP_BELOEP, undefined, {
-				afpInnvilget: true,
+				afpStatus: 'INNVILGET',
 				tpOrdningNavn: scenario.tpOrdningNavn,
 				virkningFom: '2027-01-01',
 				maanedligBeloepListe: [

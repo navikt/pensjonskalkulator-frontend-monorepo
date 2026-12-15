@@ -6,6 +6,7 @@ import { afterEach, describe, expect, test, vi } from 'vitest'
 
 import {
 	type BeregningFormData,
+	type BeregningResult,
 	defaultBeregningFormData,
 } from '../../api/beregningTypes'
 import { useBeregningContext } from '../BeregningContext'
@@ -45,14 +46,12 @@ vi.mock('./useFormValidation', () => ({
 }))
 
 function TestForm({
-	oppslagFeilet,
-	beloepFeilet = false,
+	afpFeil,
 	offentligAfp = true,
 	erApoteker = false,
 	ufoeretrygdgrad = 0,
 }: {
-	oppslagFeilet: boolean
-	beloepFeilet?: boolean
+	afpFeil?: BeregningResult['livsvarigAfpBeloepFeil']
 	offentligAfp?: boolean
 	erApoteker?: boolean | null
 	ufoeretrygdgrad?: number
@@ -67,16 +66,14 @@ function TestForm({
 		form,
 		aktivBeregning: null,
 		isDirty: false,
-		beregning:
-			oppslagFeilet || beloepFeilet
-				? {
-						alderspensjonListe: [],
-						opptjeningListe: [],
-						vilkaarsproevingsresultat: { erInnvilget: true },
-						livsvarigAfpOppslagFeilet: oppslagFeilet,
-						livsvarigAfpBeloepFeilet: beloepFeilet,
-					}
-				: undefined,
+		beregning: afpFeil
+			? {
+					alderspensjonListe: [],
+					opptjeningListe: [],
+					vilkaarsproevingsresultat: { erInnvilget: true },
+					livsvarigAfpBeloepFeil: afpFeil,
+				}
+			: undefined,
 		isBeregningLoading: false,
 		beregningError: null,
 		fnr: 'test-fnr',
@@ -111,38 +108,16 @@ describe('varsel ved feil i AFP-oppslag', () => {
 	})
 
 	test.each([
-		{
-			statusFeilet: true,
-			harLivsvarigOffentligAfp: false,
-			oppslagFeilet: false,
-			beloepFeilet: false,
-			alertId: 'afp.klarte-ikke-sjekke-livsvarig',
-		},
-		{
-			statusFeilet: false,
-			harLivsvarigOffentligAfp: true,
-			oppslagFeilet: true,
-			beloepFeilet: false,
-			alertId: 'afp.klarte-ikke-sjekke-livsvarig',
-		},
-	])(
-		'viser varsel under formaalsvarselet og tillater beregning: %j',
-		(scenario) => {
-			Object.assign(state, scenario)
-			render(
-				<TestForm
-					oppslagFeilet={scenario.oppslagFeilet}
-					beloepFeilet={scenario.beloepFeilet}
-				/>
-			)
+		['503', 'afp.klarte-ikke-sjekke-livsvarig'],
+		['Response not OK', 'afp.klarte-ikke-hente-beløp-livsvarig'],
+	] as const)(
+		'viser riktig AFP-varsel ved %s og lar brukeren prøve på nytt',
+		(afpFeil, alertId) => {
+			state.statusFeilet = false
+			state.harLivsvarigOffentligAfp = true
+			render(<TestForm afpFeil={afpFeil} />)
 
-			const info = screen.getByTestId('beregning.livsvarig-AFP-forvaltes-ikke')
-			const warning = screen.getByTestId(scenario.alertId)
-			const otherAlertId = scenario.beloepFeilet
-				? 'afp.klarte-ikke-sjekke-livsvarig'
-				: 'afp.klarte-ikke-hente-beløp-livsvarig'
-			expect(screen.queryByTestId(otherAlertId)).not.toBeInTheDocument()
-			expect(info.nextElementSibling).toBe(warning)
+			expect(screen.getByTestId(alertId)).toBeVisible()
 			const button = screen.getByRole('button', { name: 'Beregn pensjon' })
 			expect(button).toBeEnabled()
 			fireEvent.click(button)
@@ -150,27 +125,10 @@ describe('varsel ved feil i AFP-oppslag', () => {
 		}
 	)
 
-	test('viser ikke beløpvarsel i skjemaet når AFP estimeres i resultatet', () => {
-		state.statusFeilet = false
-		state.harLivsvarigOffentligAfp = true
-		render(<TestForm oppslagFeilet={false} beloepFeilet />)
-
-		expect(
-			screen.queryByTestId('afp.klarte-ikke-hente-beløp-livsvarig')
-		).not.toBeInTheDocument()
-		expect(
-			screen.queryByTestId('afp.klarte-ikke-sjekke-livsvarig')
-		).not.toBeInTheDocument()
-		const button = screen.getByRole('button', { name: 'Beregn pensjon' })
-		expect(button).toBeEnabled()
-		fireEvent.click(button)
-		expect(state.submitBeregning).toHaveBeenCalledOnce()
-	})
-
 	test('viser varselet straks offentlig AFP velges etter feilet vedtakssjekk', () => {
 		state.statusFeilet = true
 		state.harLivsvarigOffentligAfp = false
-		render(<TestForm oppslagFeilet={false} offentligAfp={false} />)
+		render(<TestForm offentligAfp={false} />)
 
 		expect(
 			screen.queryByTestId('afp.klarte-ikke-sjekke-livsvarig')
@@ -194,9 +152,7 @@ describe('varsel ved feil i AFP-oppslag', () => {
 	test('viser UT-varselet mellom formaalsvarselet og apotekervarselet', () => {
 		state.statusFeilet = false
 		state.harLivsvarigOffentligAfp = false
-		render(
-			<TestForm oppslagFeilet={false} erApoteker={null} ufoeretrygdgrad={100} />
-		)
+		render(<TestForm erApoteker={null} ufoeretrygdgrad={100} />)
 
 		expect(
 			screen
@@ -212,7 +168,7 @@ describe('varsel ved feil i AFP-oppslag', () => {
 	test('viser ikke varselet etter vellykket oppslag', () => {
 		state.statusFeilet = false
 		state.harLivsvarigOffentligAfp = true
-		render(<TestForm oppslagFeilet={false} />)
+		render(<TestForm />)
 		expect(
 			screen.queryByTestId('afp.klarte-ikke-sjekke-livsvarig')
 		).not.toBeInTheDocument()
@@ -221,7 +177,10 @@ describe('varsel ved feil i AFP-oppslag', () => {
 	test('viser ikke varselet naar offentlig AFP ikke er valgt', () => {
 		state.statusFeilet = true
 		state.harLivsvarigOffentligAfp = false
-		render(<TestForm oppslagFeilet={true} offentligAfp={false} />)
+		render(<TestForm offentligAfp={false} afpFeil="Response not OK" />)
+		expect(
+			screen.queryByTestId('afp.klarte-ikke-hente-beløp-livsvarig')
+		).not.toBeInTheDocument()
 		expect(
 			screen.queryByTestId('afp.klarte-ikke-sjekke-livsvarig')
 		).not.toBeInTheDocument()

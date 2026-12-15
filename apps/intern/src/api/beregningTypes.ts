@@ -114,8 +114,8 @@ export interface ValidationErrors {
 }
 
 export type BeregningResult = SimuleringResponseBody & {
-	livsvarigAfpBeloepFeilet?: boolean
-	livsvarigAfpOppslagFeilet?: boolean
+	livsvarigAfpIkkeInnvilget?: boolean
+	livsvarigAfpBeloepFeil?: '503' | 'Response not OK'
 	livsvarigAfpTpOrdningNavn?: string | null
 }
 

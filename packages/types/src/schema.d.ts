@@ -3194,7 +3194,7 @@ export interface components {
 			pensjonsgivendeInntekt: number
 		}
 		LagreAfpOffentligLivsvarigSimuleringDto: {
-			beloep: components['schemas']['LagreLivsvarigOffentligAfpDto']
+			beloep: components['schemas']['LagreLivsvarigOffentligAfpDto'] | null
 			beskrivelse?: string | null
 		}
 		LagreAfpPrivatSimuleringDto: {

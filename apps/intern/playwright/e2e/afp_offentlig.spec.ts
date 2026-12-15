@@ -398,7 +398,7 @@ test.describe('AFP Offentlig', () => {
 					harLivsvarigOffentligAfp: true,
 				})
 				await mockApi(page, API_URLS.LIVSVARIG_AFP_BELOEP, undefined, {
-					afpInnvilget: true,
+					afpStatus: 'INNVILGET',
 					virkningFom: '2027-01-01',
 					maanedligBeloepListe: [
 						{ virkningFom: '2027-01-01', beloep: maanedligBeloep },
@@ -477,7 +477,7 @@ test.describe('AFP Offentlig', () => {
 				antallBeloepKall++
 				return route.fulfill({
 					json: {
-						afpInnvilget: true,
+						afpStatus: 'INNVILGET',
 						virkningFom: '2027-01-01',
 						sistBenyttetGrunnbeloep: 130160,
 						maanedligBeloepListe: [
@@ -559,55 +559,82 @@ test.describe('AFP Offentlig', () => {
 			).toHaveCount(0)
 		})
 
-		test('beregner med simulert AFP når vedtakssjekken feiler og henter beløp ved ny beregning', async ({
-			page,
-		}) => {
-			await setupDefaultMocks(page)
-			await mockApi(page, API_URLS.LIVSVARIG_AFP_STATUS, undefined, {
-				harLivsvarigOffentligAfp: true,
-			})
-			await page.route(API_URLS.LIVSVARIG_AFP_BELOEP, (route) =>
-				route.fulfill({ status: 503, json: { message: 'Utilgjengelig' } })
-			)
-			const capture = await setupSimuleringMockWithCapture(page, {})
-			await navigateToApp(page)
-			await page.getByTestId('eps-har-pensjon').getByLabel('Nei').check()
-			await page.getByTestId('eps-har-inntekt-over-2g').getByLabel('Ja').check()
-			await fillMainFormFields({
+		const manglendeBeloepVarsel = 'afp.klarte-ikke-hente-beløp-livsvarig'
+		for (const { navn, svar, varselId, simuleringstype } of [
+			{
+				navn: '503 fra AFP-oppslaget',
+				svar: { status: 503, json: { message: 'Utilgjengelig' } },
+				simuleringstype: 'ALDERSPENSJON_MED_LIVSVARIG_OFFENTLIG_AFP',
+				varselId: 'afp.klarte-ikke-sjekke-livsvarig',
+			},
+			{
+				navn: '500 fra AFP-oppslaget',
+				svar: { status: 500, json: { message: 'Utilgjengelig' } },
+				simuleringstype: 'ALDERSPENSJON',
+				varselId: manglendeBeloepVarsel,
+			},
+			{
+				navn: 'innvilget AFP uten beløp',
+				svar: { json: { afpStatus: 'INNVILGET', maanedligBeloepListe: [] } },
+				simuleringstype: 'ALDERSPENSJON',
+				varselId: manglendeBeloepVarsel,
+			},
+		]) {
+			test(`viser varsel ved ${navn} og henter beløp ved ny beregning`, async ({
 				page,
-				fields: {
-					afp: 'Ja',
-					'alder-uttak-aar': '65',
-					'alder-uttak-md': '0',
-				},
-			})
-			await page.getByTestId('beregn-button').click()
-			await expect
-				.poll(() => capture.getCapturedBody()?.simuleringstype)
-				.toBe('ALDERSPENSJON_MED_LIVSVARIG_OFFENTLIG_AFP')
-			expect(
-				capture.getCapturedBody()?.offentligAfp?.innvilgetLivsvarigAfpListe
-			).toBeUndefined()
-			await expect(page.getByTestId('simulering-feil')).toHaveCount(0)
-
-			await mockApi(page, API_URLS.LIVSVARIG_AFP_BELOEP, undefined, {
-				afpInnvilget: true,
-				maanedligBeloepListe: [{ virkningFom: '2026-11-24', beloep: 0 }],
-			})
-			await page.getByTestId('beregn-button').click()
-			await expect
-				.poll(
-					() =>
-						capture.getCapturedBody()?.offentligAfp?.innvilgetLivsvarigAfpListe
+			}) => {
+				await setupDefaultMocks(page)
+				await mockApi(page, API_URLS.LIVSVARIG_AFP_STATUS, undefined, {
+					harLivsvarigOffentligAfp: true,
+				})
+				await page.route(API_URLS.LIVSVARIG_AFP_BELOEP, (route) =>
+					route.fulfill(svar)
 				)
-				.toEqual([
-					{
-						aarligBruttoBeloep: 0,
-						uttakFom: '2026-11-24',
+				const capture = await setupSimuleringMockWithCapture(page, {})
+				await navigateToApp(page)
+				await page.getByTestId('eps-har-pensjon').getByLabel('Nei').check()
+				await page
+					.getByTestId('eps-har-inntekt-over-2g')
+					.getByLabel('Ja')
+					.check()
+				await fillMainFormFields({
+					page,
+					fields: {
+						afp: 'Ja',
+						'alder-uttak-aar': '65',
+						'alder-uttak-md': '0',
 					},
-				])
-			await expect(page.getByTestId('simulering-feil')).toHaveCount(0)
-		})
+				})
+				await page.getByTestId('beregn-button').click()
+				const warning = page.getByTestId(varselId)
+				await expect(warning).toBeVisible()
+				expect(capture.getCapturedBody()?.simuleringstype).toBe(simuleringstype)
+				if (simuleringstype === 'ALDERSPENSJON') {
+					expect(capture.getCapturedBody()?.offentligAfp).toBeUndefined()
+				}
+				await expect(page.getByTestId('simulering-feil')).toHaveCount(0)
+
+				await mockApi(page, API_URLS.LIVSVARIG_AFP_BELOEP, undefined, {
+					afpStatus: 'INNVILGET',
+					maanedligBeloepListe: [{ virkningFom: '2026-11-24', beloep: 0 }],
+				})
+				await page.getByTestId('beregn-button').click()
+				await expect
+					.poll(
+						() =>
+							capture.getCapturedBody()?.offentligAfp
+								?.innvilgetLivsvarigAfpListe
+					)
+					.toEqual([
+						{
+							aarligBruttoBeloep: 0,
+							uttakFom: '2026-11-24',
+						},
+					])
+				await expect(page.getByTestId('simulering-feil')).toHaveCount(0)
+				await expect(warning).toHaveCount(0)
+			})
+		}
 
 		test('estimerer AFP med varselikon når AFP ikke er innvilget', async ({
 			page,
@@ -617,11 +644,16 @@ test.describe('AFP Offentlig', () => {
 				harLivsvarigOffentligAfp: true,
 			})
 			await mockApi(page, API_URLS.LIVSVARIG_AFP_BELOEP, undefined, {
-				afpInnvilget: false,
+				afpStatus: 'SOEKT',
 			})
 			const capture = await setupSimuleringMockWithCapture(page, {
 				livsvarigOffentligAfpListe: [
-					{ alderAar: 65, maanedligBeloep: 8347, aarligBeloep: 100164 },
+					{
+						alderAar: 65,
+						maanedligBeloep: 8347,
+						aarligBeloep: 100164,
+						afpBeloepKilde: 'NAV_ESTIMERT',
+					},
 				],
 				maanedligAlderspensjonForKnekkpunkter: {
 					vedHeltUttak: { beloep: 23333, inntektspensjonBeloep: 23333 },
@@ -646,19 +678,10 @@ test.describe('AFP Offentlig', () => {
 			expect(capture.getCapturedBody()?.offentligAfp).toBeUndefined()
 			const warning = page
 				.getByTestId('beregning-section-helt')
-				.getByTestId('beregning.afp-fremtidig-eller-sokt')
+				.getByText('AFP er ikke innvilget. Beløpet er derfor estimert av Nav.')
 			await expect(warning).toBeVisible()
-			await expect(warning).toContainText(
-				'AFP har status søkt eller er innvilget frem i tid.'
-			)
-			await expect(warning.locator('svg')).toHaveAttribute(
-				'aria-hidden',
-				'true'
-			)
 			await expect(page.getByTestId('simulering-feil')).toHaveCount(0)
-			await expect(
-				page.getByTestId('afp.klarte-ikke-hente-beløp-livsvarig')
-			).toHaveCount(0)
+			await expect(page.getByTestId(manglendeBeloepVarsel)).toHaveCount(0)
 		})
 
 		test('velger AFP-beløp etter alder ved gradert og helt uttak', async ({

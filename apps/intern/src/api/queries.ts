@@ -183,23 +183,23 @@ async function fetchLivsvarigAFP(
 	return response.json() as Promise<LivsvarigOffentligAfpStatus>
 }
 
-async function fetchLivsvarigAfpBeloep(fnr: string): Promise<{
-	detaljer: AfpOffentligLivsvarigDetaljer | null
-	vedtakSjekkFeilet: boolean
-}> {
-	try {
-		const response = await fetch(`${API_BASE}/v4/tpo-livsvarig-offentlig-afp`, {
-			headers: { fnr },
-		})
-		if (!response.ok) {
-			return { detaljer: null, vedtakSjekkFeilet: response.status === 503 }
-		}
-		return {
-			detaljer: (await response.json()) as AfpOffentligLivsvarigDetaljer,
-			vedtakSjekkFeilet: false,
-		}
-	} catch {
-		return { detaljer: null, vedtakSjekkFeilet: false }
+type LivsvarigAfpBeloepFeil = NonNullable<
+	BeregningResult['livsvarigAfpBeloepFeil']
+>
+
+async function fetchLivsvarigAfpBeloep(
+	fnr: string
+): Promise<
+	{ detaljer: AfpOffentligLivsvarigDetaljer } | { feil: LivsvarigAfpBeloepFeil }
+> {
+	const response = await fetch(`${API_BASE}/v4/tpo-livsvarig-offentlig-afp`, {
+		headers: { fnr },
+	})
+	if (!response.ok) {
+		return { feil: response.status === 503 ? '503' : 'Response not OK' }
+	}
+	return {
+		detaljer: (await response.json()) as AfpOffentligLivsvarigDetaljer,
 	}
 }
 
@@ -404,8 +404,8 @@ async function buildBeregningRequestWithLivsvarigAfp(
 	beregningRequest: SimuleringRequestBody
 	livsvarigAfpOpplysninger: Pick<
 		BeregningResult,
-		| 'livsvarigAfpOppslagFeilet'
-		| 'livsvarigAfpBeloepFeilet'
+		| 'livsvarigAfpBeloepFeil'
+		| 'livsvarigAfpIkkeInnvilget'
 		| 'livsvarigAfpTpOrdningNavn'
 	>
 }> {
@@ -413,54 +413,61 @@ async function buildBeregningRequestWithLivsvarigAfp(
 		throw new Error('Fødselsdato mangler for beregning med livsvarig AFP.')
 	}
 
-	const { detaljer, vedtakSjekkFeilet } = await fetchLivsvarigAfpBeloep(fnr)
-	if (vedtakSjekkFeilet) {
+	const svar = await fetchLivsvarigAfpBeloep(fnr)
+	if ('feil' in svar) {
+		return svar.feil === '503'
+			? {
+					beregningRequest: request,
+					livsvarigAfpOpplysninger: { livsvarigAfpBeloepFeil: '503' },
+				}
+			: fortsettUtenLivsvarigAfp(request)
+	}
+	const { detaljer } = svar
+	if (detaljer?.afpStatus !== 'INNVILGET') {
 		return {
-			beregningRequest: request,
-			livsvarigAfpOpplysninger: {
-				livsvarigAfpOppslagFeilet: true,
-				livsvarigAfpBeloepFeilet: false,
-			},
+			beregningRequest: { ...request, offentligAfp: undefined },
+			livsvarigAfpOpplysninger: { livsvarigAfpIkkeInnvilget: true },
 		}
 	}
 
-	const innvilgetLivsvarigAfp =
-		detaljer?.afpInnvilget === true
-			? mapInnvilgetLivsvarigAfp(
-					detaljer,
-					request.gradertUttak?.uttaksalder ?? request.heltUttak.uttaksalder,
-					foedselsdato
-				)
-			: undefined
-
-	if (innvilgetLivsvarigAfp) {
-		return {
-			beregningRequest: {
-				...request,
-				offentligAfp: {
-					...request.offentligAfp,
-					innvilgetLivsvarigAfpListe: [innvilgetLivsvarigAfp],
-				},
-			},
-			livsvarigAfpOpplysninger: {
-				livsvarigAfpTpOrdningNavn: detaljer?.tpOrdningNavn,
-			},
-		}
+	if (!detaljer.maanedligBeloepListe?.length) {
+		return fortsettUtenLivsvarigAfp(request)
 	}
 
+	const innvilgetLivsvarigAfp = mapInnvilgetLivsvarigAfp(
+		detaljer,
+		request.gradertUttak?.uttaksalder ?? request.heltUttak.uttaksalder,
+		foedselsdato
+	)
 	return {
 		beregningRequest: {
 			...request,
-			simuleringstype:
-				request.simuleringstype ===
-				'ENDRING_ALDERSPENSJON_MED_LIVSVARIG_OFFENTLIG_AFP'
-					? 'ENDRING_ALDERSPENSJON_MED_LIVSVARIG_OFFENTLIG_AFP'
-					: 'ALDERSPENSJON_MED_LIVSVARIG_OFFENTLIG_AFP',
-			offentligAfp: undefined,
+			offentligAfp: {
+				...request.offentligAfp,
+				innvilgetLivsvarigAfpListe: [innvilgetLivsvarigAfp],
+			},
 		},
 		livsvarigAfpOpplysninger: {
-			livsvarigAfpOppslagFeilet: false,
-			livsvarigAfpBeloepFeilet: true,
+			livsvarigAfpTpOrdningNavn: detaljer.tpOrdningNavn,
+		},
+	}
+}
+
+function fortsettUtenLivsvarigAfp(request: SimuleringRequestBody) {
+	let { simuleringstype } = request
+	switch (simuleringstype) {
+		case 'ALDERSPENSJON_MED_LIVSVARIG_OFFENTLIG_AFP':
+			simuleringstype = 'ALDERSPENSJON'
+			break
+		case 'ENDRING_ALDERSPENSJON_MED_LIVSVARIG_OFFENTLIG_AFP':
+			simuleringstype = 'ENDRING_ALDERSPENSJON'
+			break
+	}
+
+	return {
+		beregningRequest: { ...request, simuleringstype, offentligAfp: undefined },
+		livsvarigAfpOpplysninger: {
+			livsvarigAfpBeloepFeil: 'Response not OK' as const,
 		},
 	}
 }

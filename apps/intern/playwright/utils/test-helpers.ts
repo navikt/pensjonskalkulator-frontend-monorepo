@@ -70,7 +70,7 @@ export async function setupDefaultMocks(
 		harLivsvarigOffentligAfp: false,
 	})
 	await mockApi(page, API_URLS.LIVSVARIG_AFP_BELOEP, undefined, {
-		afpInnvilget: true,
+		afpStatus: 'INNVILGET',
 		virkningFom: '2027-01-01',
 		sistBenyttetGrunnbeloep: 130160,
 		maanedligBeloepListe: [{ virkningFom: '2027-01-01', beloep: 8347 }],

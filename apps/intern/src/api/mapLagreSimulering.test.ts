@@ -86,7 +86,7 @@ describe('lagring av livsvarig offentlig AFP', () => {
 				avtalefestetPensjon: 0,
 			})
 		)
-		expect(spec.afpOffentligLivsvarig?.beloep.aarligBeloep).toBe(50082)
+		expect(spec.afpOffentligLivsvarig?.beloep?.aarligBeloep).toBe(50082)
 	})
 
 	test.each([50, 100])(
@@ -237,11 +237,14 @@ describe('lagring av livsvarig offentlig AFP', () => {
 
 			expect(spec.afpOffentligLivsvarig).toEqual({
 				beskrivelse,
-				beloep: {
-					alderAar: 65,
-					maanedligBeloep: 8347,
-					aarligBeloep: 50082,
-				},
+				beloep:
+					afpBeloepKilde === 'VEDTAK'
+						? null
+						: {
+								alderAar: 65,
+								maanedligBeloep: 8347,
+								aarligBeloep: 50082,
+							},
 			})
 		}
 	)

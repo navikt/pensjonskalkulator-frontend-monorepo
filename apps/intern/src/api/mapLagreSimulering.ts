@@ -348,11 +348,14 @@ export function mapBeregningResultToLagreSpec(
 						afpBeloepKilde: livsvarigOffentligAfp.afpBeloepKilde,
 						tpOrdningNavn: result.livsvarigAfpTpOrdningNavn,
 					}),
-					beloep: {
-						alderAar: livsvarigOffentligAfp.alderAar,
-						aarligBeloep: livsvarigOffentligAfp.aarligBeloep,
-						maanedligBeloep: livsvarigOffentligAfp.maanedligBeloep ?? 0,
-					},
+					beloep:
+						livsvarigOffentligAfp.afpBeloepKilde === 'VEDTAK'
+							? null
+							: {
+									alderAar: livsvarigOffentligAfp.alderAar,
+									aarligBeloep: livsvarigOffentligAfp.aarligBeloep,
+									maanedligBeloep: livsvarigOffentligAfp.maanedligBeloep ?? 0,
+								},
 				}
 			: null,
 		afpOffentligTidsbegrenset: result.tidsbegrensetOffentligAfp

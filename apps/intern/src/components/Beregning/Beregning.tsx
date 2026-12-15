@@ -367,7 +367,7 @@ export const Beregning = () => {
 		getLivsvarigAfpBeskrivelse({
 			afpBeloepKilde: entry.afpBeloepKilde,
 			tpOrdningNavn: beregning.livsvarigAfpTpOrdningNavn,
-			livsvarigAFPBeloepFeilet: beregning.livsvarigAfpBeloepFeilet,
+			livsvarigAfpIkkeInnvilget: beregning.livsvarigAfpIkkeInnvilget,
 		})
 
 	const sectionCommonProps = {
