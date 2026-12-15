@@ -194,9 +194,9 @@ async function fetchLivsvarigAfpBeloep(
 > {
 	const response = await fetch(`${API_BASE}/v4/tpo-livsvarig-offentlig-afp`, {
 		headers: { fnr },
-	})
-	if (!response.ok) {
-		return { feil: response.status === 503 ? '503' : 'Response not OK' }
+	}).catch(() => null)
+	if (!response?.ok) {
+		return { feil: response?.status === 503 ? '503' : 'Response not OK' }
 	}
 	return {
 		detaljer: (await response.json()) as AfpOffentligLivsvarigDetaljer,

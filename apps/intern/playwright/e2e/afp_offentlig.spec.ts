@@ -574,6 +574,12 @@ test.describe('AFP Offentlig', () => {
 				varselId: manglendeBeloepVarsel,
 			},
 			{
+				navn: 'blokkert AFP-oppslag',
+				svar: null,
+				simuleringstype: 'ALDERSPENSJON',
+				varselId: manglendeBeloepVarsel,
+			},
+			{
 				navn: 'innvilget AFP uten beløp',
 				svar: { json: { afpStatus: 'INNVILGET', maanedligBeloepListe: [] } },
 				simuleringstype: 'ALDERSPENSJON',
@@ -588,7 +594,7 @@ test.describe('AFP Offentlig', () => {
 					harLivsvarigOffentligAfp: true,
 				})
 				await page.route(API_URLS.LIVSVARIG_AFP_BELOEP, (route) =>
-					route.fulfill(svar)
+					svar ? route.fulfill(svar) : route.abort('blockedbyclient')
 				)
 				const capture = await setupSimuleringMockWithCapture(page, {})
 				await navigateToApp(page)
