@@ -76,7 +76,7 @@ describe('lagring av livsvarig offentlig AFP', () => {
 			beregning
 		)
 
-		expect(spec.visAfpIAarsoversikt).toBe(false)
+		expect(spec.simuleringsinformasjon?.visAfpIAarsoversikt).toBe(false)
 		expect(spec.aarligInntektOgPensjonListe).toEqual(
 			specUtenAfp.aarligInntektOgPensjonListe
 		)
@@ -418,7 +418,7 @@ test.each([
 			vedtak
 		)
 
-		expect(spec.visAfpIAarsoversikt).toBe(visAfp)
+		expect(spec.simuleringsinformasjon?.visAfpIAarsoversikt).toBe(visAfp)
 		expect(spec.aarligInntektOgPensjonListe?.[0]?.avtalefestetPensjon).toBe(0)
 	}
 )
@@ -442,7 +442,7 @@ test('beholder serviceberegnet AFP i årsoversikten i brevgrunnlaget', () => {
 		}
 	)
 
-	expect(spec.visAfpIAarsoversikt).toBe(true)
+	expect(spec.simuleringsinformasjon?.visAfpIAarsoversikt).toBe(true)
 	expect(spec.aarligInntektOgPensjonListe).toContainEqual(
 		expect.objectContaining({ avtalefestetPensjon: 120000 })
 	)

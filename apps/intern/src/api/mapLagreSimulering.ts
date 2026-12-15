@@ -381,9 +381,9 @@ export function mapBeregningResultToLagreSpec(
 			beloep: opptjening.pensjonsgivendeInntektBeloep,
 		})),
 		aarligInntektOgPensjonListe,
-		visAfpIAarsoversikt: visAfpKolonne,
 		pensjonsopptjeningListe,
 		simuleringsinformasjon: {
+			visAfpIAarsoversikt: visAfpKolonne,
 			gradertUttakInformasjon: harTidsbegrensetOffentligAfp
 				? mapUttaksinformasjon(heltUttakAlder, foedselsdato, uttaksgrad)
 				: gradertUttakAlder

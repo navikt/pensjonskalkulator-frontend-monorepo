@@ -274,6 +274,7 @@ test.describe('Livsvarig AFP i brev', () => {
 				expect.objectContaining({
 					navEnhetId: '1234',
 					simuleringsinformasjon: expect.objectContaining({
+						visAfpIAarsoversikt: false,
 						forbeholdVisningsvilkaar: ['BEREGNER_AFP_GENERELT'],
 						gradertUttakInformasjon: {
 							alder: { aar: 65, maaneder: 0 },
@@ -295,7 +296,6 @@ test.describe('Livsvarig AFP i brev', () => {
 						beloep: foersteUtbetaling,
 					},
 					afpOffentligTidsbegrenset: null,
-					visAfpIAarsoversikt: false,
 				})
 			)
 		})
