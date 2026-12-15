@@ -1,12 +1,16 @@
 import type { SimuleringMaanedligAlderspensjon } from '@pensjonskalkulator-frontend-monorepo/types'
 import { render, screen } from '@testing-library/react'
-import { describe, expect, test } from 'vitest'
+import { describe, expect, test, vi } from 'vitest'
 
 import {
 	getLivsvarigAfpBeskrivelse,
 	mapAfpToRows,
 	mapAlderspensjonToRows,
 } from '../beregningMappers'
+
+vi.mock('../../Alerts/SanityAlert', () => ({
+	SanityAlert: ({ id }: { id: string }) => <div data-testid={id} />,
+}))
 
 describe('getLivsvarigAfpBeskrivelse', () => {
 	test('viser varsel når AFP ikke er innvilget og Nav estimerer beløpet', () => {
@@ -18,9 +22,7 @@ describe('getLivsvarigAfpBeskrivelse', () => {
 		)
 
 		expect(
-			screen.getByText(
-				'AFP er ikke innvilget. Beløpet er derfor estimert av Nav.'
-			)
+			screen.getByTestId('beregning.afp-fremtidig-eller-sokt')
 		).toBeVisible()
 	})
 

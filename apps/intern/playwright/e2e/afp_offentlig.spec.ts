@@ -678,7 +678,7 @@ test.describe('AFP Offentlig', () => {
 			expect(capture.getCapturedBody()?.offentligAfp).toBeUndefined()
 			const warning = page
 				.getByTestId('beregning-section-helt')
-				.getByText('AFP er ikke innvilget. Beløpet er derfor estimert av Nav.')
+				.getByTestId('beregning.afp-fremtidig-eller-sokt')
 			await expect(warning).toBeVisible()
 			await expect(page.getByTestId('simulering-feil')).toHaveCount(0)
 			await expect(page.getByTestId(manglendeBeloepVarsel)).toHaveCount(0)
