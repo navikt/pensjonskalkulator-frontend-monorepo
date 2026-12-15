@@ -1367,7 +1367,7 @@
 							"_key": "62df0034275f",
 							"_type": "span",
 							"marks": [],
-							"text": "I beregningen av AFP i privat sektor forutsetter vi at du sier fra deg uføretrygden før du fyller 62 år."
+							"text": "I beregningen av AFP forutsetter vi at du sier fra deg uføretrygden før du fyller 62 år."
 						}
 					],
 					"markDefs": [],
@@ -1391,6 +1391,24 @@
 							"_type": "forbeholdBetingelse",
 							"negert": false,
 							"tag": "beregnerAfpPrivat"
+						}
+					]
+				},
+				{
+					"_key": "4990e88d7512",
+					"_type": "vilkaarGruppe",
+					"betingelser": [
+						{
+							"_key": "94a83a1aba67",
+							"_type": "forbeholdBetingelse",
+							"negert": false,
+							"tag": "harUfoeretrygd"
+						},
+						{
+							"_key": "1cf0e8a56515",
+							"_type": "forbeholdBetingelse",
+							"negert": false,
+							"tag": "beregnerAfpOffentlig"
 						}
 					]
 				}

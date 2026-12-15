@@ -228,6 +228,79 @@ test.describe('AFP Offentlig', () => {
 	})
 
 	test.describe('Livsvarig AFP', () => {
+		for (const [afp, ufoeretrygdgrad, antallAvsnitt] of [
+			['Ja, offentlig', 100, 1],
+			['Ja, privat', 100, 1],
+			['Nei', 100, 0],
+			['Ja, offentlig', 0, 0],
+		] as const) {
+			test(`uføretrygdforbehold ved AFP-valget «${afp}» og ${ufoeretrygdgrad} % uføretrygd`, async ({
+				page,
+			}) => {
+				await setupDefaultMocks(page, { foedselsdato: '1963-04-30' })
+				await mockApi(page, API_URLS.VEDTAK, MOCK_FILES.VEDTAK_UTEN_VEDTAK, {
+					harVedtak: ufoeretrygdgrad > 0,
+					ufoeretrygdgrad,
+				})
+				await mockApi(
+					page,
+					'**/api/feature/forbehold-intern-synlig',
+					undefined,
+					{
+						enabled: true,
+					}
+				)
+				const forbehold = (await loadJSONMock(
+					'sanity-forbehold-avsnitt-data.json'
+				)) as {
+					result: Array<{ visIntern: boolean; innholdIntern: unknown }>
+				}
+				await page.route(
+					(url) =>
+						url.searchParams
+							.get('query')
+							?.includes('_type == "forbeholdAvsnitt"') === true,
+					(route) =>
+						route.fulfill({
+							json: {
+								result: forbehold.result
+									.filter((avsnitt) => avsnitt.visIntern)
+									.map((avsnitt) => ({
+										...avsnitt,
+										innhold: avsnitt.innholdIntern,
+									})),
+							},
+						})
+				)
+				await mockApi(page, API_URLS.SIMULERING, MOCK_FILES.SIMULERING_V1, {
+					livsvarigOffentligAfpListe:
+						afp === 'Ja, offentlig'
+							? [{ alderAar: 67, maanedligBeloep: 8347, aarligBeloep: 100164 }]
+							: [],
+				})
+				await navigateToApp(page)
+				await page.getByTestId('eps-har-pensjon').getByLabel('Nei').check()
+				await page
+					.getByTestId('eps-har-inntekt-over-2g')
+					.getByLabel('Ja')
+					.check()
+				await fillMainFormFields({ page, fields: { afp } })
+				await page.getByTestId('beregn-button').click()
+				await page.getByRole('tab', { name: 'Forbehold' }).click()
+
+				const panel = page.getByRole('tabpanel', { name: 'Forbehold' })
+				await expect(
+					panel.getByRole('heading', { name: 'Uføretrygd og AFP', exact: true })
+				).toHaveCount(antallAvsnitt)
+				await expect(
+					panel.getByText(
+						'I beregningen av AFP forutsetter vi at du sier fra deg uføretrygden før du fyller 62 år.',
+						{ exact: true }
+					)
+				).toHaveCount(antallAvsnitt)
+			})
+		}
+
 		for (const harLivsvarigOffentligAfp of [true, false]) {
 			test(`viser AFP-felt ved harLivsvarigOffentligAfp ${harLivsvarigOffentligAfp}`, async ({
 				page,
