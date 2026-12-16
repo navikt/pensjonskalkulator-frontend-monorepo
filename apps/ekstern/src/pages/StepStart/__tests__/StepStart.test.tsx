@@ -172,8 +172,8 @@ describe('StepStart', () => {
         ).toBeVisible()
         expect(screen.getByText('Du har nå', { exact: false })).toBeVisible()
         expect(
-          screen.getByText('50 % alderspensjon', { exact: false })
-        ).toBeVisible()
+          screen.getByTestId('stegvisning-start-ingress-endring')
+        ).toHaveTextContent('50 % alderspensjon')
       })
     })
 

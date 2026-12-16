@@ -5,10 +5,12 @@
 	font-size: var(--ax-font-size-medium);
 }
 
+.wrapper p:first-child,
 .infoCard p:first-child {
 	margin-top: 0;
 }
 
+.wrapper p:last-child,
 .infoCard p:last-child {
 	margin-bottom: 0;
 }

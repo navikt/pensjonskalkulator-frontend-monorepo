@@ -25,20 +25,23 @@ export type EkskludertStatus = components['schemas']['EkskluderingStatusV1']
 export type ApotekerStatus = components['schemas']['ApotekerStatusV1']
 
 // AFP
-export type AfpOffentligLivsvarig =
-	components['schemas']['LivsvarigOffentligAfpResultV2']
+export type AfpOffentligLivsvarigDetaljer =
+	components['schemas']['LivsvarigOffentligAfpResultV4']
+export interface LivsvarigOffentligAfpStatus {
+	harLivsvarigOffentligAfp: boolean
+}
 
 // Loepende vedtak
 export type LoependeVedtak = components['schemas']['LoependeVedtakV4']
 
 // Vedtak
-export type Vedtak = components['schemas']['VedtakV1Samling']
+export type Vedtak = components['schemas']['VedtakV2Samling']
 
 export type VedtakInformasjonOmAvdoed =
-	components['schemas']['VedtakV1InformasjonOmAvdoed']
+	components['schemas']['VedtakV2InformasjonOmAvdoed']
 
 export type VedtakGjenlevenderett =
-	components['schemas']['VedtakV1Gjenlevenderett']
+	components['schemas']['VedtakV2Gjenlevenderett']
 
 // Omstillingsstoenad
 export type OmstillingsstoenadOgGjenlevende =
@@ -97,6 +100,8 @@ export type SimuleringUttaksparametre =
 	components['schemas']['SimuleringV2Uttaksparametre']
 export type TidsbegrensetOffentligAFP =
 	components['schemas']['SimuleringV2TidsbegrensetOffentligAfp']
+export type LivsvarigOffentligAFP =
+	components['schemas']['SimuleringV2AldersbestemtUtbetaling']
 export type SimuleringAlderspensjon =
 	components['schemas']['SimuleringV2Alderspensjon']
 export type SimuleringMaanedligAlderspensjon =

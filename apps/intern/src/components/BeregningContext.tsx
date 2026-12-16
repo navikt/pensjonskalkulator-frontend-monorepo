@@ -28,6 +28,8 @@ import {
 } from '../api/beregningTypes'
 import {
 	erKap19EllerApoteker,
+	erLivsvarigAfpAktuell,
+	getLivsvarigAfpBeloep,
 	harPartner,
 	showAfpOffentligFields,
 } from '../api/formConditions'
@@ -37,6 +39,7 @@ import {
 	useDecryptPidQuery,
 	useErApotekerQuery,
 	useGrunnbeloepQuery,
+	useLivsvarigAFPQuery,
 	useOmstillingsstoenadQuery,
 	usePersonQuery,
 	useVedtakQuery,
@@ -57,7 +60,7 @@ interface BeregningContextValue {
 	initialInntektAar?: number
 	initialInntekt?: number
 	omstillingsstoenad: OmstillingsstoenadOgGjenlevende | undefined
-	erApoteker: boolean
+	erApoteker: boolean | null
 	submitBeregning: () => void
 	resetForm: () => void
 }
@@ -148,6 +151,14 @@ export function BeregningProvider({
 			'alderAarUttak',
 			'alderMdUttak',
 		] as const,
+	})
+
+	const { data: livsvarigAfpStatus } = useLivsvarigAFPQuery({
+		fnr,
+		enabled: erLivsvarigAfpAktuell({
+			foedselsdato: person?.foedselsdato,
+			erApoteker: Boolean(erApoteker),
+		}),
 	})
 
 	const skalBeregneAfpKap19 =
@@ -341,10 +352,15 @@ export function BeregningProvider({
 		setPendingBeregning(null)
 	}, [form, person?.sivilstatus, initialSivilstatus, initialInntekt])
 
+	const skalHenteLivsvarigAfpBeloep =
+		livsvarigAfpStatus?.harLivsvarigOffentligAfp === true &&
+		getLivsvarigAfpBeloep(vedtak) == null &&
+		pendingBeregning?.afp === 'ja_offentlig'
+
 	const pendingRequest = pendingBeregning
 		? mapBeregningParamsToRequest(
 				pendingBeregning,
-				!!erApoteker,
+				Boolean(erApoteker),
 				person,
 				grunnbeloep,
 				vedtak
@@ -355,13 +371,19 @@ export function BeregningProvider({
 		data: beregning,
 		isFetching: isBeregningLoading,
 		error: beregningError,
-	} = useBeregningQuery(fnr, pendingRequest, submitCount)
+	} = useBeregningQuery(
+		fnr,
+		pendingRequest,
+		submitCount,
+		skalHenteLivsvarigAfpBeloep,
+		person?.foedselsdato
+	)
 
 	useEffect(() => {
-		if (!isBeregningLoading && pendingBeregning) {
+		if (!isBeregningLoading && pendingBeregning && !beregningError) {
 			setAktivBeregning(cloneBeregningParams(pendingBeregning))
 		}
-	}, [isBeregningLoading, pendingBeregning])
+	}, [isBeregningLoading, pendingBeregning, beregningError])
 
 	return (
 		<FormProvider {...form}>
@@ -380,7 +402,7 @@ export function BeregningProvider({
 					initialInntektAar,
 					initialInntekt,
 					omstillingsstoenad,
-					erApoteker: !!erApoteker,
+					erApoteker: erApoteker ?? null,
 					submitBeregning,
 					resetForm,
 				}}

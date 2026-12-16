@@ -1,6 +1,30 @@
 {
 	"result": [
 		{
+			"name": "beregning.afp-fremtidig-eller-sokt",
+			"type": "inline-message",
+			"status": "warning",
+			"infoCardStatus": null,
+			"overskrift": null,
+			"buttonLabel": null,
+			"innhold": [
+				{
+					"_key": "afp-fremtidig-eller-sokt",
+					"_type": "block",
+					"style": "normal",
+					"markDefs": [],
+					"children": [
+						{
+							"_key": "tekst",
+							"_type": "span",
+							"marks": [],
+							"text": "AFP har status søkt eller er innvilget frem i tid. Beløpet er derfor estimert av Nav."
+						}
+					]
+				}
+			]
+		},
+		{
 			"name": "beregning.vilkaarsproeving.ikke_nok_opptjening_gradert.ut_afp",
 			"type": "local-alert",
 			"status": "warning",

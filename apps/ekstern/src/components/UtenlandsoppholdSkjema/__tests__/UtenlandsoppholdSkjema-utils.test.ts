@@ -1,4 +1,3 @@
-import { calculateFoedselsdato } from '@/mocks'
 import * as loggerUtils from '@/utils/logging'
 
 import {
@@ -8,7 +7,7 @@ import {
 } from '../utils'
 
 describe('UtenlandsoppholdSkjema-utils', () => {
-  const foedselsdato = calculateFoedselsdato({ years: 62, months: 11, days: 8 })
+  const foedselsdato = '1963-02-01'
 
   describe('validateOpphold', () => {
     const correctInputData = {
@@ -23,6 +22,25 @@ describe('UtenlandsoppholdSkjema-utils', () => {
       expect(
         validateOpphold(
           correctInputData,
+          foedselsdato,
+          undefined,
+          [],
+          updateErrorMessageMock,
+          'nb'
+        )
+      ).toBeTruthy()
+      expect(updateErrorMessageMock).not.toHaveBeenCalled()
+    })
+
+    it.each([
+      { startdatoFormData: '01.02.2063', sluttdatoFormData: null },
+      { sluttdatoFormData: '01.02.2063' },
+    ])('godtar datoer på fødselsdato + 100 år: %j', (datoer) => {
+      const updateErrorMessageMock = vi.fn()
+
+      expect(
+        validateOpphold(
+          { ...correctInputData, ...datoer },
           foedselsdato,
           undefined,
           [],
@@ -269,7 +287,11 @@ describe('UtenlandsoppholdSkjema-utils', () => {
         const updateErrorMessageMock = vi.fn()
         expect(
           validateOpphold(
-            { ...correctInputData, startdatoFormData: '01.01.2064' },
+            {
+              ...correctInputData,
+              startdatoFormData: '02.02.2063',
+              sluttdatoFormData: null,
+            },
             foedselsdato,
             undefined,
             [],
@@ -335,7 +357,7 @@ describe('UtenlandsoppholdSkjema-utils', () => {
         const updateErrorMessageMock = vi.fn()
         expect(
           validateOpphold(
-            { ...correctInputData, sluttdatoFormData: '01.01.2064' },
+            { ...correctInputData, sluttdatoFormData: '02.02.2063' },
             foedselsdato,
             undefined,
             [],

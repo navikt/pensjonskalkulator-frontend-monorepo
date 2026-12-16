@@ -1,9 +1,11 @@
 import type {
+	AfpOffentligLivsvarigDetaljer,
 	AnsattEnhetResult,
 	ApotekerStatus,
 	EpsOpplysninger,
 	LagreSimuleringResponseDtoV1,
 	LagreSimuleringSpecDtoV1,
+	LivsvarigOffentligAfpStatus,
 	OmstillingsstoenadOgGjenlevende,
 	OpptjeningAvdoed,
 	PersonInternV1,
@@ -20,6 +22,7 @@ import {
 } from '@tanstack/react-query'
 
 import type { BeregningResult } from './beregningTypes'
+import { mapInnvilgetLivsvarigAfp } from './mapBeregningParams'
 import type { TilgangsnektResponse } from './typeguards'
 import { isTilgangsnektResponse } from './typeguards'
 
@@ -151,7 +154,7 @@ async function fetchPerson(fnr: string): Promise<PersonInternV1> {
 }
 
 async function fetchVedtak(fnr: string): Promise<Vedtak> {
-	const response = await fetch(`${API_BASE}/v1/vedtak`, {
+	const response = await fetch(`${API_BASE}/v2/vedtak`, {
 		headers: {
 			fnr,
 		},
@@ -162,6 +165,42 @@ async function fetchVedtak(fnr: string): Promise<Vedtak> {
 	}
 
 	return response.json() as Promise<Vedtak>
+}
+
+async function fetchLivsvarigAFP(
+	fnr: string
+): Promise<LivsvarigOffentligAfpStatus> {
+	const response = await fetch(`${API_BASE}/v1/har-livsvarig-offentlig-afp`, {
+		headers: {
+			fnr,
+		},
+	})
+
+	if (!response.ok) {
+		throw await toKalkulatorError(response, 'Failed to fetch livsvarig AFP')
+	}
+
+	return response.json() as Promise<LivsvarigOffentligAfpStatus>
+}
+
+type LivsvarigAfpBeloepFeil = NonNullable<
+	BeregningResult['livsvarigAfpBeloepFeil']
+>
+
+async function fetchLivsvarigAfpBeloep(
+	fnr: string
+): Promise<
+	{ detaljer: AfpOffentligLivsvarigDetaljer } | { feil: LivsvarigAfpBeloepFeil }
+> {
+	const response = await fetch(`${API_BASE}/v4/tpo-livsvarig-offentlig-afp`, {
+		headers: { fnr },
+	}).catch(() => null)
+	if (!response?.ok) {
+		return { feil: response?.status === 503 ? '503' : 'Response not OK' }
+	}
+	return {
+		detaljer: (await response.json()) as AfpOffentligLivsvarigDetaljer,
+	}
 }
 
 export class EpsError extends KalkulatorError {
@@ -276,6 +315,21 @@ export function useVedtakQuery(fnr?: string) {
 	})
 }
 
+export function useLivsvarigAFPQuery({
+	fnr,
+	enabled,
+}: {
+	fnr: string | undefined
+	enabled: boolean
+}) {
+	return useQuery<LivsvarigOffentligAfpStatus, KalkulatorError>({
+		queryKey: ['livsvarig-afp-status', fnr],
+		queryFn: fnr && enabled ? () => fetchLivsvarigAFP(fnr) : skipToken,
+		retry: false,
+		retryOnMount: false,
+	})
+}
+
 async function fetchOmstillingsstoenadOgGjenlevende(
 	fnr: string
 ): Promise<OmstillingsstoenadOgGjenlevende> {
@@ -342,14 +396,119 @@ export function useGrunnbeloepQuery() {
 	})
 }
 
+async function buildBeregningRequestWithLivsvarigAfp(
+	fnr: string,
+	request: SimuleringRequestBody,
+	foedselsdato: string | undefined
+): Promise<{
+	beregningRequest: SimuleringRequestBody
+	livsvarigAfpOpplysninger: Pick<
+		BeregningResult,
+		| 'livsvarigAfpBeloepFeil'
+		| 'livsvarigAfpIkkeInnvilget'
+		| 'livsvarigAfpTpOrdningNavn'
+	>
+}> {
+	if (!foedselsdato) {
+		throw new Error('Fødselsdato mangler for beregning med livsvarig AFP.')
+	}
+
+	const svar = await fetchLivsvarigAfpBeloep(fnr)
+	if ('feil' in svar) {
+		return svar.feil === '503'
+			? {
+					beregningRequest: request,
+					livsvarigAfpOpplysninger: { livsvarigAfpBeloepFeil: '503' },
+				}
+			: fortsettUtenLivsvarigAfp(request)
+	}
+	const { detaljer } = svar
+	if (detaljer?.afpStatus !== 'INNVILGET') {
+		return {
+			beregningRequest: { ...request, offentligAfp: undefined },
+			livsvarigAfpOpplysninger: { livsvarigAfpIkkeInnvilget: true },
+		}
+	}
+
+	if (!detaljer.maanedligBeloepListe?.length) {
+		return fortsettUtenLivsvarigAfp(request)
+	}
+
+	const innvilgetLivsvarigAfp = mapInnvilgetLivsvarigAfp(
+		detaljer,
+		request.gradertUttak?.uttaksalder ?? request.heltUttak.uttaksalder,
+		foedselsdato
+	)
+	return {
+		beregningRequest: {
+			...request,
+			offentligAfp: {
+				...request.offentligAfp,
+				innvilgetLivsvarigAfpListe: [innvilgetLivsvarigAfp],
+			},
+		},
+		livsvarigAfpOpplysninger: {
+			livsvarigAfpTpOrdningNavn: detaljer.tpOrdningNavn,
+		},
+	}
+}
+
+function fortsettUtenLivsvarigAfp(request: SimuleringRequestBody) {
+	let { simuleringstype } = request
+	switch (simuleringstype) {
+		case 'ALDERSPENSJON_MED_LIVSVARIG_OFFENTLIG_AFP':
+			simuleringstype = 'ALDERSPENSJON'
+			break
+		case 'ENDRING_ALDERSPENSJON_MED_LIVSVARIG_OFFENTLIG_AFP':
+			simuleringstype = 'ENDRING_ALDERSPENSJON'
+			break
+	}
+
+	return {
+		beregningRequest: { ...request, simuleringstype, offentligAfp: undefined },
+		livsvarigAfpOpplysninger: {
+			livsvarigAfpBeloepFeil: 'Response not OK' as const,
+		},
+	}
+}
+
 export function useBeregningQuery(
 	fnr: string | undefined,
 	request: SimuleringRequestBody | null,
-	submitCount: number
+	submitCount: number,
+	skalHenteLivsvarigAfpBeloep: boolean,
+	foedselsdato: string | undefined
 ) {
-	return useQuery<BeregningResult, KalkulatorError>({
-		queryKey: ['beregning', fnr, request, submitCount],
-		queryFn: fnr && request ? () => fetchBeregning(fnr, request) : skipToken,
+	return useQuery<BeregningResult, Error>({
+		queryKey: [
+			'beregning',
+			fnr,
+			request,
+			submitCount,
+			skalHenteLivsvarigAfpBeloep,
+			foedselsdato,
+		],
+		queryFn:
+			fnr && request
+				? async () => {
+						const { beregningRequest, livsvarigAfpOpplysninger } =
+							skalHenteLivsvarigAfpBeloep
+								? await buildBeregningRequestWithLivsvarigAfp(
+										fnr,
+										request,
+										foedselsdato
+									)
+								: { beregningRequest: request, livsvarigAfpOpplysninger: {} }
+						const beregningsresultat = await fetchBeregning(
+							fnr,
+							beregningRequest
+						)
+						return {
+							...beregningsresultat,
+							...livsvarigAfpOpplysninger,
+						}
+					}
+				: skipToken,
 		placeholderData: keepPreviousData,
 	})
 }

@@ -61,8 +61,8 @@ describe('stegvisning - Start', () => {
     )
     expect(screen.getByText('Du har nå', { exact: false })).toBeVisible()
     expect(
-      screen.getByText('50 % alderspensjon', { exact: false })
-    ).toBeVisible()
+      screen.getByTestId('stegvisning-start-ingress-endring')
+    ).toHaveTextContent('50 % alderspensjon')
     expect(
       screen.queryByText('uføretrygd', { exact: false })
     ).not.toBeInTheDocument()
@@ -99,8 +99,8 @@ describe('stegvisning - Start', () => {
     )
     expect(screen.getByText('Du har nå', { exact: false })).toBeVisible()
     expect(
-      screen.getByText('50 % alderspensjon', { exact: false })
-    ).toBeVisible()
+      screen.getByTestId('stegvisning-start-ingress-endring')
+    ).toHaveTextContent('50 % alderspensjon')
     expect(screen.getByText('80 % uføretrygd', { exact: false })).toBeVisible()
   })
 
@@ -133,8 +133,8 @@ describe('stegvisning - Start', () => {
     )
     expect(screen.getByText('Du har nå', { exact: false })).toBeVisible()
     expect(
-      screen.getByText('50 % alderspensjon', { exact: false })
-    ).toBeVisible()
+      screen.getByTestId('stegvisning-start-ingress-endring')
+    ).toHaveTextContent('50 % alderspensjon')
     expect(
       screen.getByText('AFP i privat sektor', { exact: false })
     ).toBeVisible()
@@ -169,8 +169,8 @@ describe('stegvisning - Start', () => {
     )
     expect(screen.getByText('Du har nå', { exact: false })).toBeVisible()
     expect(
-      screen.getByText('50 % alderspensjon', { exact: false })
-    ).toBeVisible()
+      screen.getByTestId('stegvisning-start-ingress-endring')
+    ).toHaveTextContent('50 % alderspensjon')
     expect(
       screen.getByText('AFP i offentlig sektor', { exact: false })
     ).toBeVisible()
@@ -245,7 +245,9 @@ describe('stegvisning - Start', () => {
         { exact: false }
       )
     ).toBeVisible()
-    expect(screen.getByText('50 % alderspensjon')).toBeVisible()
+    expect(
+      screen.getByTestId('stegvisning-start-ingress-endring')
+    ).toHaveTextContent('50 % alderspensjon')
     expect(screen.getByText('100 % alderspensjon fra 01.01.2099')).toBeVisible()
     expect(
       screen.queryByText('stegvisning.start.button')

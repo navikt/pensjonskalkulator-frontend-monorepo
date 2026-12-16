@@ -61,21 +61,21 @@ export const buildAfpSerie = (
 	serviceberegnetAfp?: ServiceberegnetAfp | null
 ): AarligUtbetaling[] => {
 	// Privat AFP er livsvarig
+	const sistePrivateAfp = privatAfpListe?.at(-1)
 	const privatAfpSerie: AarligUtbetaling[] = [
 		...(privatAfpListe ?? [])
 			.filter(({ alderAar }) => alderAar <= sisteAar)
 			.map(({ alderAar, aarligBeloep }) => ({
 				alder: alderAar,
-				beloep: aarligBeloep ?? 0,
+				beloep: aarligBeloep,
 			})),
-		...parseStartSluttUtbetaling({
-			startAlder: {
-				aar: (privatAfpListe?.at(-1)?.alderAar ?? 75) + 1,
-				maaneder: 0,
-			},
-			sluttAlder: { aar: sisteAar, maaneder: 11 },
-			aarligUtbetaling: privatAfpListe?.at(-1)?.aarligBeloep ?? 0,
-		}),
+		...(sistePrivateAfp
+			? parseStartSluttUtbetaling({
+					startAlder: { aar: sistePrivateAfp.alderAar + 1, maaneder: 0 },
+					sluttAlder: { aar: sisteAar, maaneder: 11 },
+					aarligUtbetaling: sistePrivateAfp.aarligBeloep,
+				})
+			: []),
 	]
 
 	// Offentlig (tidsbegrenset) AFP løper fra helt uttak til 66 år
@@ -84,8 +84,7 @@ export const buildAfpSerie = (
 			? parseStartSluttUtbetaling({
 					startAlder: heltUttakAlder,
 					sluttAlder: { aar: 66, maaneder: 11 },
-					aarligUtbetaling:
-						(tidsbegrensetOffentligAfp.totaltAfpBeloep ?? 0) * 12,
+					aarligUtbetaling: tidsbegrensetOffentligAfp.totaltAfpBeloep * 12,
 				})
 			: []
 

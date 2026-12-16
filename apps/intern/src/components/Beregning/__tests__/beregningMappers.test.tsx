@@ -1,7 +1,69 @@
 import type { SimuleringMaanedligAlderspensjon } from '@pensjonskalkulator-frontend-monorepo/types'
-import { describe, expect, test } from 'vitest'
+import { render, screen } from '@testing-library/react'
+import { describe, expect, test, vi } from 'vitest'
 
-import { mapAfpToRows, mapAlderspensjonToRows } from '../beregningMappers'
+import {
+	getLivsvarigAfpBeskrivelse,
+	mapAfpToRows,
+	mapAlderspensjonToRows,
+} from '../beregningMappers'
+
+vi.mock('../../Alerts/SanityAlert', () => ({
+	SanityAlert: ({ id }: { id: string }) => <div data-testid={id} />,
+}))
+
+describe('getLivsvarigAfpBeskrivelse', () => {
+	test('viser varsel når AFP ikke er innvilget og Nav estimerer beløpet', () => {
+		render(
+			getLivsvarigAfpBeskrivelse({
+				afpBeloepKilde: 'NAV_ESTIMERT',
+				livsvarigAfpIkkeInnvilget: true,
+			})
+		)
+
+		expect(
+			screen.getByTestId('beregning.afp-fremtidig-eller-sokt')
+		).toBeVisible()
+	})
+
+	test.each([undefined, null, '', '   '])(
+		'viser generell tekst om hentet beløp når TP-navn er %s',
+		(tpOrdningNavn) => {
+			expect(
+				getLivsvarigAfpBeskrivelse({
+					afpBeloepKilde: 'TP_ORDNING',
+					tpOrdningNavn,
+				})
+			).toBe('AFP-beløpet er hentet fra tjenestepensjonsordningen din.')
+		}
+	)
+
+	test.each([
+		{
+			afpBeloepKilde: 'NAV_ESTIMERT' as const,
+			tekst:
+				'AFP-beløpet er estimert av Nav og innebærer ikke en vurdering eller bekreftelse av rett til AFP.',
+		},
+		{
+			afpBeloepKilde: 'TP_ORDNING' as const,
+			tekst: 'AFP-beløpet er hentet fra KLP.',
+		},
+		{
+			afpBeloepKilde: 'VEDTAK' as const,
+			tekst: 'AFP-beløpet er hentet fra brukerens vedtak om alderspensjon.',
+		},
+	])(
+		'velger tekst etter beløpskilden $afpBeloepKilde',
+		({ afpBeloepKilde, tekst }) => {
+			expect(
+				getLivsvarigAfpBeskrivelse({
+					afpBeloepKilde,
+					tpOrdningNavn: ' KLP ',
+				})
+			).toBe(tekst)
+		}
+	)
+})
 
 const baseEntry: SimuleringMaanedligAlderspensjon = {
 	beloep: 20000,

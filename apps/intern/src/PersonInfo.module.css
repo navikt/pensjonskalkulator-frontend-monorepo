@@ -6,7 +6,8 @@
 .personInfoWrapper {
 	display: flex;
 	align-items: center;
-	height: 48px;
+	min-height: 48px;
+	row-gap: var(--ax-space-8);
 	box-sizing: border-box;
 	padding: var(--ax-space-8) var(--ax-space-44);
 	background-color: var(--ax-neutral-100);
