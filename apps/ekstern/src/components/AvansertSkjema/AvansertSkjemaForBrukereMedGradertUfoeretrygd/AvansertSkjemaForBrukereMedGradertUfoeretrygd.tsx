@@ -29,6 +29,7 @@ import {
   formatUttaksalder,
   getAlderPlus1Maaned,
   getBrukerensAlderISluttenAvMaaneden,
+  isAlderOverAnnenAlder,
 } from '@/utils/alder'
 import { updateAndFormatInntektFromInputField } from '@/utils/inntekt'
 import { ALERT_VIST } from '@/utils/loggerConstants'
@@ -149,6 +150,11 @@ export const AvansertSkjemaForBrukereMedGradertUfoeretrygd: React.FC<{
   } = useFormValidationErrors({
     grad: localGradertUttak?.grad,
   })
+
+  const inntektVsaHeltUttakUtenforAldersgrense =
+    !!minAlderInntektSluttAlder &&
+    !!maxOpptjeningsalder &&
+    isAlderOverAnnenAlder(minAlderInntektSluttAlder, maxOpptjeningsalder)
 
   const handleHeltUttaksalderChange = (alder: Partial<Alder> | undefined) => {
     setValidationErrors((prevState) => {
@@ -408,6 +414,9 @@ export const AvansertSkjemaForBrukereMedGradertUfoeretrygd: React.FC<{
         onSubmit={(e: React.FormEvent<HTMLFormElement>) => {
           e.preventDefault()
           const data = new FormData(e.currentTarget)
+          if (inntektVsaHeltUttakUtenforAldersgrense) {
+            data.set(AVANSERT_FORM_NAMES.inntektVsaHeltUttakRadio, 'nei')
+          }
           onAvansertBeregningSubmit(
             data,
             dispatch,
@@ -539,6 +548,7 @@ export const AvansertSkjemaForBrukereMedGradertUfoeretrygd: React.FC<{
                       onChange={handleGradertUttaksalderChange}
                       error={gradertUttakAgePickerError}
                       minAlder={agePickerMinAlder}
+                      kanViseFlereUttaksaldre
                     />
                   ) : (
                     <AgePicker
@@ -558,6 +568,7 @@ export const AvansertSkjemaForBrukereMedGradertUfoeretrygd: React.FC<{
                       onChange={handleHeltUttaksalderChange}
                       error={heltUttakAgePickerError}
                       minAlder={agePickerMinAlder}
+                      kanViseFlereUttaksaldre
                     />
                   )}
 
@@ -777,6 +788,7 @@ export const AvansertSkjemaForBrukereMedGradertUfoeretrygd: React.FC<{
                       value={localHeltUttak?.uttaksalder}
                       onChange={handleHeltUttaksalderChange}
                       error={heltUttakAgePickerError}
+                      kanViseFlereUttaksaldre
                       minAlder={
                         localBeregningsTypeRadio === 'med_afp'
                           ? getAlderPlus1Maaned(nedreAldersgrense)
@@ -788,7 +800,12 @@ export const AvansertSkjemaForBrukereMedGradertUfoeretrygd: React.FC<{
 
               {localHeltUttak?.uttaksalder?.aar &&
                 localHeltUttak?.uttaksalder?.maaneder !== undefined &&
-                localGradertUttak?.grad !== undefined && (
+                localGradertUttak?.grad !== undefined &&
+                (inntektVsaHeltUttakUtenforAldersgrense ? (
+                  <p>
+                    <FormattedMessage id="beregning.avansert.inntekt_vsa_helt_uttak.aldersgrense" />
+                  </p>
+                ) : (
                   <RadioGroup
                     legend={
                       <FormattedMessage
@@ -845,10 +862,11 @@ export const AvansertSkjemaForBrukereMedGradertUfoeretrygd: React.FC<{
                       <FormattedMessage id="stegvisning.radio_nei" />
                     </Radio>
                   </RadioGroup>
-                )}
+                ))}
 
               {localHeltUttak?.uttaksalder?.aar &&
                 localHeltUttak.uttaksalder.maaneder !== undefined &&
+                !inntektVsaHeltUttakUtenforAldersgrense &&
                 localHarInntektVsaHeltUttakRadio && (
                   <>
                     <TextField

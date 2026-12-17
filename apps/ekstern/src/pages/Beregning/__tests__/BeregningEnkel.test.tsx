@@ -184,9 +184,9 @@ describe('BeregningEnkel', () => {
         ).toBeInTheDocument()
 
         expect(screen.getAllByRole('heading', { level: 2 })).toHaveLength(1)
-        const buttons = screen.getAllByRole('button')
-        expect(buttons).toHaveLength(15)
-        expect(buttons[1]).toHaveTextContent('62 alder.aar')
+        const buttons = screen.getAllByRole('button', { pressed: false })
+        expect(buttons).toHaveLength(14)
+        expect(buttons[0]).toHaveTextContent('62 alder.aar')
       })
 
       it('hvis brukeren er 62 år eller mer ved uttak viser det feilmelding og alle knappene fra brukerens alder + 1 år. Resten av siden er som vanlig', async () => {
@@ -211,9 +211,9 @@ describe('BeregningEnkel', () => {
         ).toBeInTheDocument()
 
         expect(screen.getAllByRole('heading', { level: 2 })).toHaveLength(1)
-        const buttons = screen.getAllByRole('button')
-        expect(buttons).toHaveLength(14)
-        expect(buttons[1]).toHaveTextContent(
+        const buttons = screen.getAllByRole('button', { pressed: false })
+        expect(buttons).toHaveLength(13)
+        expect(buttons[0]).toHaveTextContent(
           '63 alder.aar string.og 5 alder.md'
         )
         vi.setSystemTime(new Date())
@@ -249,7 +249,7 @@ describe('BeregningEnkel', () => {
       })
 
       expect(initiateMock).not.toHaveBeenCalled()
-      expect(screen.getAllByRole('button')).toHaveLength(10)
+      expect(screen.getAllByRole('button', { pressed: false })).toHaveLength(9)
     })
 
     it('vises det riktig antall knapper fra default normert pensjonsalder', async () => {

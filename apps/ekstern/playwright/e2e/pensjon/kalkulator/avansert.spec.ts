@@ -354,6 +354,55 @@ test.describe('Flere valg', () => {
         await page.getByTestId('uttaksgrad').selectOption('100 %')
       })
 
+      test('simulerer over 75 år uten inntekt ved siden av full pensjon', async ({
+        page,
+      }) => {
+        await page.route(/\/api\/v9\/alderspensjon\/simulering/, (route) =>
+          route.fulfill({
+            json: {
+              alderspensjon: [{ alder: 76, beloep: 384120 }],
+              vilkaarsproeving: { vilkaarErOppfylt: true },
+              harForLiteTrygdetid: false,
+              trygdetid: 40,
+            },
+          })
+        )
+        await page.getByTestId('inntekt-vsa-helt-uttak-radio-ja').check()
+        const aar = page.getByTestId('age-picker-uttaksalder-helt-uttak-aar')
+        await page
+          .getByRole('button', { name: 'Vis flere uttaksaldre' })
+          .click()
+        await expect(aar).toBeFocused()
+        await aar.selectOption('76')
+        await expect(
+          page.getByText(
+            'Du kan fortsatt beregne pensjonen din, men med denne uttaksalderen kan du ikke legge inn inntekt ved siden av full pensjon.'
+          )
+        ).toBeVisible()
+        await expect(
+          page.getByTestId('inntekt-vsa-helt-uttak-radio-ja')
+        ).toHaveCount(0)
+        await expect(page.getByTestId('inntekt-vsa-helt-uttak')).toHaveCount(0)
+
+        await aar.selectOption('75')
+        await expect(
+          page.getByTestId('inntekt-vsa-helt-uttak-radio-ja')
+        ).toBeChecked()
+        await aar.selectOption('76')
+
+        const simulering = page.waitForRequest(
+          /\/api\/v9\/alderspensjon\/simulering/
+        )
+        await page.getByTestId('beregn-pensjon').click()
+        const requestBody: unknown = (await simulering).postDataJSON()
+        expect(requestBody).toHaveProperty('heltUttak', {
+          uttaksalder: { aar: 76, maaneder: 0 },
+        })
+        await expect(page.getByTestId('highcharts-aria-wrapper')).toContainText(
+          '76'
+        )
+      })
+
       // 9
       test('forventer jeg å kunne oppgi inntekt ved siden av 100% alderspensjon. Jeg forventer å kunne legge inn til hvilken alder jeg vil ha inntekt, men ikke lenger enn 75 år + 11 md.', async ({
         page,

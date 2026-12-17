@@ -2,7 +2,7 @@ import { describe, it, vi } from 'vitest'
 
 import { render, screen, userEvent } from '@/test-utils'
 
-import { StartForBrukereUnder75 } from '..'
+import { Start } from '..'
 
 const navigateMock = vi.fn()
 vi.mock(import('react-router'), async (importOriginal) => {
@@ -24,7 +24,7 @@ describe('stegvisning - Start', () => {
 
   it('rendrer slik den skal med fornavn, med riktig heading, bilde, tekst og knapper', async () => {
     render(
-      <StartForBrukereUnder75
+      <Start
         fornavn="Ola"
         loependeVedtak={loependeVedtak}
         onCancel={onCancelMock}
@@ -39,7 +39,7 @@ describe('stegvisning - Start', () => {
 
   it('rendrer slik den skal med vedtak om alderspensjon', async () => {
     render(
-      <StartForBrukereUnder75
+      <Start
         fornavn="Ola"
         loependeVedtak={{
           harLoependeVedtak: true,
@@ -77,7 +77,7 @@ describe('stegvisning - Start', () => {
 
   it('rendrer slik den skal med vedtak om alderspensjon og uføregrad', async () => {
     render(
-      <StartForBrukereUnder75
+      <Start
         fornavn="Ola"
         loependeVedtak={{
           harLoependeVedtak: true,
@@ -106,7 +106,7 @@ describe('stegvisning - Start', () => {
 
   it('rendrer slik den skal med vedtak om alderspensjon og AFP privat', async () => {
     render(
-      <StartForBrukereUnder75
+      <Start
         fornavn="Ola"
         loependeVedtak={{
           harLoependeVedtak: true,
@@ -142,7 +142,7 @@ describe('stegvisning - Start', () => {
 
   it('rendrer slik den skal med vedtak om alderspensjon og AFP offentlig', async () => {
     render(
-      <StartForBrukereUnder75
+      <Start
         fornavn="Ola"
         loependeVedtak={{
           harLoependeVedtak: true,
@@ -178,7 +178,7 @@ describe('stegvisning - Start', () => {
 
   it('rendrer slik den skal med fremtidig vedtak', async () => {
     render(
-      <StartForBrukereUnder75
+      <Start
         fornavn="Ola"
         loependeVedtak={{
           harLoependeVedtak: true,
@@ -213,7 +213,7 @@ describe('stegvisning - Start', () => {
 
   it('rendrer slik den skal med vedtak om alderspensjon og fremtidig vedtak', async () => {
     render(
-      <StartForBrukereUnder75
+      <Start
         fornavn="Ola"
         loependeVedtak={{
           harLoependeVedtak: true,
@@ -256,7 +256,7 @@ describe('stegvisning - Start', () => {
 
   it('rendrer slik den skal med vedtak om pre2025 offentlig Afp', async () => {
     render(
-      <StartForBrukereUnder75
+      <Start
         fornavn="Ola"
         loependeVedtak={{
           harLoependeVedtak: true,
@@ -283,7 +283,7 @@ describe('stegvisning - Start', () => {
   it('kaller onNext når brukeren klikker på Neste', async () => {
     const user = userEvent.setup()
     render(
-      <StartForBrukereUnder75
+      <Start
         fornavn="Ola"
         loependeVedtak={loependeVedtak}
         onCancel={onCancelMock}
@@ -296,7 +296,7 @@ describe('stegvisning - Start', () => {
 
   it('viser ikke avbryt knapp når onCancel ikke er definert', async () => {
     render(
-      <StartForBrukereUnder75
+      <Start
         fornavn="Ola"
         loependeVedtak={loependeVedtak}
         onCancel={undefined}
@@ -308,7 +308,7 @@ describe('stegvisning - Start', () => {
 
   it('viser ikke avbryt knapp når onCancel ikke er definert', async () => {
     render(
-      <StartForBrukereUnder75
+      <Start
         fornavn="Ola"
         loependeVedtak={loependeVedtak}
         onCancel={undefined}
@@ -321,7 +321,7 @@ describe('stegvisning - Start', () => {
   it('kaller onCancel når brukeren klikker på Avbryt', async () => {
     const user = userEvent.setup()
     render(
-      <StartForBrukereUnder75
+      <Start
         fornavn="Ola"
         loependeVedtak={loependeVedtak}
         onCancel={onCancelMock}

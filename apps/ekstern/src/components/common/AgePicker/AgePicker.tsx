@@ -1,7 +1,7 @@
 import React from 'react'
-import { useIntl } from 'react-intl'
+import { FormattedMessage, useIntl } from 'react-intl'
 
-import { BodyShort, ErrorMessage, Select } from '@navikt/ds-react'
+import { BodyShort, Button, ErrorMessage, Select } from '@navikt/ds-react'
 
 import { Alert as AlertDashBorder } from '@/components/common/Alert'
 import { useGetPersonQuery } from '@/state/api/apiSlice'
@@ -11,6 +11,7 @@ import {
   selectOevreAldersgrense,
 } from '@/state/userInput/selectors'
 import {
+  UTTAKSALDRE_PER_UTVIDELSE,
   formatUttaksalder,
   transformMaanedToDate,
   transformUttaksalderToDate,
@@ -57,6 +58,7 @@ export interface AgePickerProps {
   value?: Partial<Alder>
   minAlder?: Alder
   maxAlder?: Alder
+  kanViseFlereUttaksaldre?: boolean
   info?: string
   onChange?: (alder: Partial<Alder> | undefined) => void
   error?: string | React.JSX.Element
@@ -69,14 +71,41 @@ export const AgePicker = ({
   label,
   description,
   value,
-  minAlder = { ...useAppSelector(selectNedreAldersgrense) },
-  maxAlder = { ...useAppSelector(selectOevreAldersgrense) },
+  minAlder: minAlderProp,
+  maxAlder: maxAlderProp,
+  kanViseFlereUttaksaldre = false,
   info,
   onChange,
   error,
   testId,
 }: AgePickerProps) => {
   const intl = useIntl()
+  const aarSelectRef = React.useRef<HTMLSelectElement>(null)
+  const [utvidetTilAar, setUtvidetTilAar] = React.useState(0)
+  const nedreAldersgrense = useAppSelector(selectNedreAldersgrense)
+  const oevreAldersgrense = useAppSelector(selectOevreAldersgrense)
+  const minAlder = minAlderProp ?? nedreAldersgrense
+  const standardMaks = maxAlderProp ?? oevreAldersgrense
+  const kanUtvides = kanViseFlereUttaksaldre && !maxAlderProp && !!minAlder
+  const sisteAar = kanUtvides
+    ? Math.max(
+        standardMaks?.aar ?? 0,
+        minAlder.aar,
+        value?.aar ?? 0,
+        utvidetTilAar
+      )
+    : (standardMaks?.aar ?? 0)
+  const sisteMaaned =
+    kanUtvides &&
+    (!standardMaks ||
+      sisteAar !== standardMaks.aar ||
+      (minAlder.aar === sisteAar &&
+        minAlder.maaneder > standardMaks.maaneder) ||
+      (value?.aar === sisteAar &&
+        (value?.maaneder ?? 0) > standardMaks.maaneder))
+      ? 11
+      : (standardMaks?.maaneder ?? 0)
+  const maxAlder = { aar: sisteAar, maaneder: sisteMaaned }
 
   const { data: person, isSuccess } = useGetPersonQuery()
 
@@ -89,13 +118,10 @@ export const AgePicker = ({
     setValgtAlder(value ?? { aar: undefined, maaneder: undefined })
   }, [value])
 
-  const yearsArray = React.useMemo(() => {
-    const arr = []
-    for (let i = minAlder.aar; i <= maxAlder.aar; i++) {
-      arr.push(i)
-    }
-    return arr
-  }, [minAlder, maxAlder])
+  const yearsArray = Array.from(
+    { length: minAlder ? Math.max(0, sisteAar - minAlder.aar + 1) : 0 },
+    (_, index) => minAlder.aar + index
+  )
 
   const monthsArray = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
 
@@ -155,6 +181,7 @@ export const AgePicker = ({
         <legend className={!description ? styles.legend : ''}>{label}</legend>
 
         <Select
+          ref={aarSelectRef}
           data-testid={`age-picker-${name}-aar`}
           form={form}
           name={`${name}-aar`}
@@ -265,6 +292,20 @@ export const AgePicker = ({
 
         <span className={styles.date}>{transformertDate}</span>
       </fieldset>
+
+      {kanUtvides && (
+        <Button
+          type="button"
+          variant="tertiary"
+          size="small"
+          onClick={() => {
+            setUtvidetTilAar(sisteAar + UTTAKSALDRE_PER_UTVIDELSE)
+            aarSelectRef.current?.focus()
+          }}
+        >
+          <FormattedMessage id="velguttaksalder.vis_flere" />
+        </Button>
+      )}
 
       {error && (
         <div

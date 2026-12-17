@@ -12,7 +12,7 @@ export const presetStates = {
   async brukerOver75() {
     return [
       await person({
-        alder: { aar: 75, maaneder: 1, dager: 0 },
+        alder: { aar: 76 },
       }),
     ]
   },

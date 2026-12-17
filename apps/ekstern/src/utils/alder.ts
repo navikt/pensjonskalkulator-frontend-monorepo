@@ -3,7 +3,6 @@ import {
   differenceInMonths,
   differenceInYears,
   endOfDay,
-  endOfMonth,
   format,
   isAfter,
   isBefore,
@@ -16,6 +15,8 @@ import { IntlShape } from 'react-intl'
 
 import { DATE_BACKEND_FORMAT, DATE_ENDUSER_FORMAT } from '@/utils/dates'
 import { capitalize } from '@/utils/string'
+
+export const UTTAKSALDRE_PER_UTVIDELSE = 5
 
 export const AFP_UFOERE_OPPSIGELSESALDER: Alder = {
   aar: 62,
@@ -115,18 +116,6 @@ export const isAlder75MaanedenFylt = (foedselsdato: string): boolean => {
   const foersteDagIMaanedenFylt75 = startOfMonth(foedselsdato75)
 
   return !isBefore(TODAY, foersteDagIMaanedenFylt75)
-}
-export const isAlderOver75Plus1Maaned = (foedselsdato: string): boolean => {
-  const parsedFoedselsdato = parse(
-    foedselsdato,
-    DATE_BACKEND_FORMAT,
-    new Date()
-  )
-
-  const foedselsdato75 = addYears(parsedFoedselsdato, 75)
-  const sisteDagIMaanedenFyllt75 = endOfMonth(foedselsdato75)
-
-  return isAfter(new Date(), sisteDagIMaanedenFyllt75)
 }
 
 export const isOvergangskull = (foedselsdato: string): boolean => {

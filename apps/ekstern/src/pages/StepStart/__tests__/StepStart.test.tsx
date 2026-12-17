@@ -46,7 +46,7 @@ describe('StepStart', () => {
   })
 
   describe('Gitt at brukeren er innlogget', () => {
-    it('henter personopplysninger og viser hilsen med fornavnet til brukeren når bruker er yngre enn 75 år', async () => {
+    it('henter personopplysninger og viser den vanlige startsiden', async () => {
       const router = createMemoryRouter(routes, {
         basename: BASE_PATH,
         initialEntries: [`${BASE_PATH}${paths.start}`],
@@ -59,7 +59,7 @@ describe('StepStart', () => {
       expect(await screen.findByText('stegvisning.start.ingress')).toBeVisible()
     })
 
-    it('henter personopplysninger og viser at brukeren kan ikke beregne alderspensjon i kalkulatoren siden bruker har fyllt 75 år', async () => {
+    it('viser den vanlige startsiden med startknapp for en bruker over 75 år', async () => {
       const router = createMemoryRouter(routes, {
         basename: BASE_PATH,
         initialEntries: [`${BASE_PATH}${paths.start}`],
@@ -69,7 +69,7 @@ describe('StepStart', () => {
         json: {
           fornavn: 'Aprikos',
           sivilstand: 'UGIFT',
-          foedselsdato: calculateFoedselsdato({ years: 75, months: 1 }),
+          foedselsdato: calculateFoedselsdato({ years: 76 }),
           pensjoneringAldre: {
             normertPensjoneringsalder: {
               aar: 67,
@@ -92,7 +92,7 @@ describe('StepStart', () => {
       })
 
       expect(
-        await screen.findByTestId('start-brukere-fyllt-75-title')
+        await screen.findByRole('button', { name: 'stegvisning.start.button' })
       ).toBeVisible()
     })
   })
