@@ -136,7 +136,7 @@ test.describe('Hovedhistorie', () => {
   })
 
   test.describe('Som bruker som har logget inn på kalkulatoren', () => {
-    test.describe('Når jeg navigerer videre fra /login til /start og er yngre enn 75 år', () => {
+    test.describe('Når jeg navigerer videre fra /login til /start', () => {
       test('forventer jeg å se en startside som ønsker meg velkommen', async ({
         page,
       }) => {
@@ -184,63 +184,68 @@ test.describe('Hovedhistorie', () => {
       })
     })
 
-    test.describe('Når jeg navigerer videre fra /login til /start og har fyllt 75 år pluss 1 måned', () => {
+    test.describe('Som bruker over 75 år', () => {
       test.use({ autoAuth: false })
 
-      test('forventer jeg å se en startside som sier at jeg dessverre ikke kan beregne pensjon', async ({
+      test('kan jeg gå videre fra startsiden', async ({ page }) => {
+        await authenticate(page, [...(await presetStates.brukerOver75())])
+
+        await page.getByRole('button', { name: 'Kom i gang' }).click()
+        await expect(page).toHaveURL(/\/pensjon\/kalkulator\/sivilstand$/)
+      })
+
+      test('kan jeg velge tidligste uttaksalder og simulere ved en senere alder', async ({
         page,
       }) => {
-        await authenticate(page, [...(await presetStates.brukerOver75())])
+        await authenticate(page, [
+          ...(await presetStates.brukerOver75()),
+          ...(await presetStates.medTidligsteUttaksalder(76, 3)),
+          {
+            url: /\/api\/v9\/alderspensjon\/simulering/,
+            method: 'POST',
+            overrideJsonResponse: {
+              alderspensjon: [{ alder: 86, beloep: 384120 }],
+              vilkaarsproeving: { vilkaarErOppfylt: true },
+              harForLiteTrygdetid: false,
+              trygdetid: 40,
+            },
+          },
+        ])
+        await fillOutStegvisning(page, {
+          sivilstand: 'UGIFT',
+          samtykke: false,
+          afp: 'nei',
+          navigateTo: 'beregning',
+        })
 
         await expect(
-          page.getByTestId('start-brukere-fyllt-75-ingress')
+          page.getByRole('button', { name: '76 år og 3 md.' })
         ).toBeVisible()
-      })
+        await expect(page.getByRole('button', { name: '77 år' })).toHaveCount(0)
+        const visFlere = page.getByRole('button', {
+          name: 'Vis flere uttaksaldre',
+        })
+        await visFlere.click()
+        await expect(page.getByRole('button', { name: '77 år' })).toBeFocused()
+        await expect(page.getByRole('button', { name: '81 år' })).toBeVisible()
+        await expect(page.getByRole('button', { name: '82 år' })).toHaveCount(0)
+        await visFlere.click()
 
-      test('forventer jeg å se og navigere til "kontakte oss" lenke', async ({
-        page,
-      }) => {
-        await authenticate(page, [...(await presetStates.brukerOver75())])
-
-        const kontaktLink = page
-          .getByTestId('start-brukere-fyllt-75-ingress')
-          .getByRole('link')
-        await expect(kontaktLink).toHaveAttribute(
-          'href',
-          /\/planlegger-pensjon#kontakt$/
+        const simulering = page.waitForRequest(
+          /\/api\/v9\/alderspensjon\/simulering/
         )
-
-        const popupPromise = page.waitForEvent('popup')
-        await kontaktLink.click()
-        const popup = await popupPromise
-        await expect(popup).toHaveURL(
-          'https://www.nav.no/planlegger-pensjon#kontakt'
+        await page.getByRole('button', { name: '86 år' }).click()
+        const requestBody: unknown = (await simulering).postDataJSON()
+        expect(requestBody).toHaveProperty('heltUttak.uttaksalder', {
+          aar: 86,
+          maaneder: 0,
+        })
+        await expect(
+          page.getByRole('button', { name: '86 år', pressed: true })
+        ).toBeVisible()
+        await expect(page.getByTestId('highcharts-aria-wrapper')).toContainText(
+          '86'
         )
-        await popup.close()
-      })
-
-      test('kan jeg navigere til "Din pensjon" side', async ({ page }) => {
-        await authenticate(page, [...(await presetStates.brukerOver75())])
-
-        const dinPensjonButton = page.getByTestId(
-          'start-brukere-fyllt-75-din-pensjon-button'
-        )
-        await expect(dinPensjonButton).toBeVisible()
-
-        await dinPensjonButton.click()
-        await expect(page).toHaveURL(/\/pensjon\/selvbetjening\/dinpensjon/)
-      })
-
-      test('kan jeg avbryte og navigere til login side', async ({ page }) => {
-        await authenticate(page, [...(await presetStates.brukerOver75())])
-
-        const avbrytButton = page.getByTestId(
-          'start-brukere-fyllt-75-avbryt-button'
-        )
-        await expect(avbrytButton).toBeVisible()
-
-        await avbrytButton.click()
-        await expect(page).toHaveURL(/\/pensjon\/kalkulator\/login$/)
       })
     })
 

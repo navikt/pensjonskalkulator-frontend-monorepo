@@ -85,10 +85,6 @@ export default {
   'stegvisning.start.button': 'Kom i gang',
   'stegvisning.start.link':
     'Personopplysningar som vert brukt i enkel kalkulator',
-  'stegvisning.start_brukere_fyllt_75.title': 'MANGLER_TEKST',
-  'stegvisning.start_brukere_fyllt_75.ingress': 'MANGLER_TEKST',
-  'stegvisning.start_brukere_fyllt_75.button': 'MANGLER_TEKST',
-  'stegvisning.start_brukere_fyllt_75.avbryt': 'MANGLER_TEKST',
   'stegvisning.utenlandsopphold.title': 'MANGLER_TEKST',
   'stegvisning.utenlandsopphold.ingress': 'MANGLER_TEKST',
   'stegvisning.utenlandsopphold.radio_label': 'MANGLER_TEKST',
@@ -263,6 +259,9 @@ export default {
   'omufoeretrygd.gradert.ingress.afp': 'MANGLER_TEKST',
   'omufoeretrygd.avansert_link': 'MANGLER_TEKST',
   'velguttaksalder.title': 'Kor tid vil du ta ut alderspensjon?',
+  'velguttaksalder.vis_flere': 'Vis fleire uttaksaldrar',
+  'beregning.avansert.inntekt_vsa_helt_uttak.aldersgrense':
+    'Du kan framleis berekne pensjonen din, men med denne uttaksalderen kan du ikkje leggje inn inntekt ved sida av full pensjon.',
   'velguttaksalder.endring.title': 'MANGLER_TEKST',
   'velguttaksalderafp.title': 'MANGLER_TEKST',
   'beregning.intro.title': 'MANGLER_TEKST',

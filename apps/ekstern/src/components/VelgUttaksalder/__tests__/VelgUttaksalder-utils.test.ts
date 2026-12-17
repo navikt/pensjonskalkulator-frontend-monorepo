@@ -35,13 +35,13 @@ describe('VelgUttaksalder-utils', () => {
       expect(aldere[2]).toEqual('66 alder.aar')
     })
 
-    it('returnerer tomt array når sluttalder er lavere enn startalder', () => {
+    it('beholder startalderen når sluttalderen er lavere', () => {
       const aldere = getFormaterteAldere(
         intlMock,
         { aar: 67, maaneder: 0 },
         { aar: 66, maaneder: 0 }
       )
-      expect(aldere).toHaveLength(0)
+      expect(aldere).toEqual(['67 alder.aar'])
     })
 
     it('returnerer array med alle årene fra og med startalder til og med sluttalder', () => {

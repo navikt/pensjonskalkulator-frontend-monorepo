@@ -107,12 +107,6 @@ const translations = {
   'stegvisning.start.button': 'Kom i gang',
   'stegvisning.start.link':
     'Personopplysninger som brukes i pensjonskalkulator',
-  'stegvisning.start_brukere_fyllt_75.title':
-    'Du kan dessverre ikke beregne alderspensjon i kalkulatoren etter at du har fylt 75 år',
-  'stegvisning.start_brukere_fyllt_75.ingress':
-    'Har du spørsmål, kan du <planleggePensjonLink>kontakte oss</planleggePensjonLink>',
-  'stegvisning.start_brukere_fyllt_75.button': 'Gå til Din pensjon',
-  'stegvisning.start_brukere_fyllt_75.avbryt': 'Avbryt',
   'stegvisning.utenlandsopphold.title': 'Opphold utenfor Norge',
   'stegvisning.utenlandsopphold.ingress':
     'Har du bodd eller jobbet mer enn 5 år utenfor Norge mellom fylte 16 år og uttak av pensjon? Det kan påvirke alderspensjonen din.',
@@ -346,6 +340,9 @@ const translations = {
     'Du har <nowrap>{grad} %</nowrap> uføretrygd. Her kan du beregne <nowrap>100 %</nowrap> alderspensjon og pensjonsavtaler fra <nowrap>{normertPensjonsalder}</nowrap>.{br}{br}{skjulAvansertLenke, select, true {} other {I {link} kan du beregne kombinasjoner av alderspensjon og uføretrygd før <nowrap>{normertPensjonsalder}</nowrap> eller alderspensjon og AFP fra {nedreAldersgrense}.{br}{br}}}Kommende lovendringer vil gradvis øke pensjonsalderen.',
   'omufoeretrygd.avansert_link': 'Flere valg',
   'velguttaksalder.title': 'Når vil du ta ut alderspensjon?',
+  'velguttaksalder.vis_flere': 'Vis flere uttaksaldre',
+  'beregning.avansert.inntekt_vsa_helt_uttak.aldersgrense':
+    'Du kan fortsatt beregne pensjonen din, men med denne uttaksalderen kan du ikke legge inn inntekt ved siden av full pensjon.',
   'velguttaksalder.endring.title': 'Når vil du endre alderspensjonen din?',
   'velguttaksalderafp.title': 'Når vil du ta ut AFP?',
   'beregning.intro.title': 'Estimert pensjon',

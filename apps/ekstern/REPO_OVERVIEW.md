@@ -73,10 +73,11 @@ This document walks through the entire codebase: entrypoints, routing, state, AP
 The component tree is large; key groups:
 
 - `components/common/`: Reusable UI wrappers (Alert, ExpansionCard with logging, Card, Divider, AccordionItem, Loader, ShowMore, ReadMore, SanityReadmore, SanityGuidePanel, PageFramework layout + login focus check, ExternalLink, TelefonLink, AgePicker, ApotekereWarning, SanityReadmore/GuidePanel, Navigation wrappers).
-- `components/stegvisning/`: Flow UI for steps (Start variants, Sivilstand, Utenlandsopphold, AFP variants, Ufør, Samtykke steps, Navigation hooks/utils). Hooks emit analytics and manage next/back per `stegvisningOrder`.
+- `components/stegvisning/`: Flow UI for steps (Start, Sivilstand, Utenlandsopphold, AFP variants, Ufør, Samtykke steps, Navigation hooks/utils). Hooks emit analytics and manage next/back per `stegvisningOrder`.
 - `components/Grunnlag*`, `InfoOm*`, `GrunnlagItem`, `GrunnlagForbehold`: Display fetched basis data and warnings.
 - Simulation: `components/Simulering/*` charts (Highcharts helpers), income cards, alerts, graf navigation, pensjonsavtaler alert, advanced monthly amounts, beregningsdetaljer with AFP/alderspensjon details, simuleringsdetaljer. Utilities in `Simulering/utils(.ts|highcharts)`; tests include snapshots.
 - Forms: `EndreInntekt`, `VelgUttaksalder` (with helpers/tests), `AvansertSkjema` variants (kap19 AFP, gradert uføretrygd, andre brukere) plus hooks/utils and form button rows.
+- Retirement pension withdrawal ages in simple and advanced calculations can be extended five years at a time. The backend upper age sets the initial range, not a selection limit. The age limits for pre-2025 public AFP withdrawal and for income alongside full retirement pension still apply.
 - `Pensjonsavtaler` module: Private/offentlig TP lists, utils, mobile/desktop variants, tests.
 - `UtenlandsoppholdModal` + list components with hooks/utils.
 - Misc sections: `LightBlueFooter`, `Signals` (feature flag banners), `SavnerDuNoe`, `TidligstMuligUttaksalder`, `VilkaarsproevingAlert`, `TabellVisning` (data table with hooks/utils/tests), `RedigerAvansertBeregning`, `SimuleringEndringBanner`.

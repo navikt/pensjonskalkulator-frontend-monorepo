@@ -2,7 +2,7 @@ import { describe, it, vi } from 'vitest'
 
 import { personMock } from '@/mocks'
 import { userInputInitialState } from '@/state/userInput/userInputSlice'
-import { fireEvent, render, screen } from '@/test-utils'
+import { fireEvent, render, screen, userEvent } from '@/test-utils'
 
 import { AgePicker } from '..'
 
@@ -28,6 +28,47 @@ describe('AgePicker', () => {
   })
 
   describe('rendrer riktig valg i select', () => {
+    it('viser minste uttaksalder over maksgrensen fra backend og kan utvide listen flere ganger', async () => {
+      const user = userEvent.setup()
+      const onChange = vi.fn()
+      render(
+        <AgePicker
+          name="uttaksalder"
+          label="Uttaksalder"
+          minAlder={{ aar: 76, maaneder: 4 }}
+          kanViseFlereUttaksaldre
+          onChange={onChange}
+        />,
+        { preloadedApiState: { getPerson: personMock } }
+      )
+
+      const aar = screen.getByRole('combobox', { name: 'Velg år' })
+      await user.selectOptions(aar, '76')
+      expect(onChange).toHaveBeenLastCalledWith({ aar: 76, maaneder: 4 })
+      expect(
+        screen.queryByRole('option', { name: '81 alder.aar' })
+      ).not.toBeInTheDocument()
+
+      const visFlere = screen.getByRole('button', {
+        name: 'velguttaksalder.vis_flere',
+      })
+      await user.click(visFlere)
+      expect(aar).toHaveFocus()
+      expect(
+        screen.getByRole('option', { name: '81 alder.aar' })
+      ).toBeInTheDocument()
+      expect(
+        screen.queryByRole('option', { name: '82 alder.aar' })
+      ).not.toBeInTheDocument()
+      await user.click(visFlere)
+      await user.selectOptions(aar, '86')
+      await user.selectOptions(
+        screen.getByRole('combobox', { name: 'Velg måned' }),
+        '11'
+      )
+      expect(onChange).toHaveBeenLastCalledWith({ aar: 86, maaneder: 11 })
+    })
+
     it('med default min og max', async () => {
       const { container } = render(
         <AgePicker name="unique-name" label="My Test Age Picker" />,
@@ -96,6 +137,9 @@ describe('AgePicker', () => {
       expect(optionAarElements?.[0].value).toBe('')
       expect(optionAarElements?.[1].value).toBe('70')
       expect(optionAarElements?.[3].value).toBe('72')
+      expect(
+        screen.queryByRole('button', { name: 'velguttaksalder.vis_flere' })
+      ).not.toBeInTheDocument()
       const selectMaanederElement = container.querySelector(
         `[name="unique-name-maaneder"]`
       )

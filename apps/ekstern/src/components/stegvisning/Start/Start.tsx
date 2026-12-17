@@ -23,12 +23,7 @@ interface Props {
   onNext?: () => void
 }
 
-export function StartForBrukereUnder75({
-  fornavn,
-  loependeVedtak,
-  onCancel,
-  onNext,
-}: Props) {
+export function Start({ fornavn, loependeVedtak, onCancel, onNext }: Props) {
   const intl = useIntl()
   const isEndring = isLoependeVedtakEndring(loependeVedtak)
   const fremtidigAlderspensjon = loependeVedtak.fremtidigAlderspensjon
