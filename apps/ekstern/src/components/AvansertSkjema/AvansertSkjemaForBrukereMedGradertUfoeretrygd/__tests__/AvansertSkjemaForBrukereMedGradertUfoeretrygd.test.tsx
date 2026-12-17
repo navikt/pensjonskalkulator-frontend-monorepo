@@ -125,11 +125,48 @@ describe('AvansertSkjemaForBrukereMedGradertUfoeretrygd', () => {
     expect(optionAarElementsGradert?.[12].value).toBe('75')
   })
 
-  describe('Gitt at brukeren har uføretrygd mellom 80 og 100 %', () => {
-    const loependeVedtak80UfoeregradMock = {
+  describe('Gitt at brukeren har uføretrygd over 80 %', () => {
+    const loependeVedtak81UfoeregradMock = {
       ...loependeVedtak75UfoeregradMock,
-      ufoeretrygd: { grad: 80 },
+      ufoeretrygd: { grad: 81 },
     }
+
+    it('begrenses ikke aldersvelgerne ved nøyaktig 80 % uføretrygd', () => {
+      vi.spyOn(
+        alderUtils,
+        'getBrukerensAlderISluttenAvMaaneden'
+      ).mockReturnValue({ aar: 64, maaneder: 5 })
+      render(
+        <BeregningContext.Provider
+          value={{
+            ...contextMockedValues,
+          }}
+        >
+          <AvansertSkjemaForBrukereMedGradertUfoeretrygd />
+        </BeregningContext.Provider>,
+        {
+          preloadedState: {
+            userInput: {
+              ...userInputInitialState,
+            },
+          },
+          preloadedApiState: {
+            getPerson: personMedOekteAldersgrenseMock,
+            getLoependeVedtak: {
+              ...loependeVedtak75UfoeregradMock,
+              ufoeretrygd: { grad: 80 },
+            },
+          },
+        }
+      )
+
+      const optionAarElements = screen
+        .getByTestId(
+          `age-picker-${AVANSERT_FORM_NAMES.uttaksalderHeltUttak}-aar`
+        )
+        .querySelectorAll('option')
+      expect(optionAarElements[1].value).toBe('64')
+    })
 
     it('begrenses aldersvelgerne for gradert og helt uttak fra normert pensjonsalder', async () => {
       render(
@@ -148,7 +185,7 @@ describe('AvansertSkjemaForBrukereMedGradertUfoeretrygd', () => {
           },
           preloadedApiState: {
             getPerson: personMedOekteAldersgrenseMock,
-            getLoependeVedtak: loependeVedtak80UfoeregradMock,
+            getLoependeVedtak: loependeVedtak81UfoeregradMock,
           },
         }
       )
@@ -204,7 +241,7 @@ describe('AvansertSkjemaForBrukereMedGradertUfoeretrygd', () => {
           },
           preloadedApiState: {
             getPerson: personMedOekteAldersgrenseMock,
-            getLoependeVedtak: loependeVedtak80UfoeregradMock,
+            getLoependeVedtak: loependeVedtak81UfoeregradMock,
           },
         }
       )

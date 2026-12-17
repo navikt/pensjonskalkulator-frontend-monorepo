@@ -37,7 +37,7 @@ export function getTidligstMuligUttakIngress({
       intl,
       normertPensjonsalder
     )
-    const ufoeregradMellom80Og100 = ufoeregrad >= 80 && ufoeregrad < 100
+    const ufoeregradOver80Under100 = ufoeregrad > 80 && ufoeregrad < 100
 
     const ingressId =
       ufoeregrad === 100 ? 'omufoeretrygd.hel.ingress' : gradertIngress
@@ -49,7 +49,7 @@ export function getTidligstMuligUttakIngress({
         grad: ufoeregrad,
         nedreAldersgrense: formatertNedreAldersgrense,
         normertPensjonsalder: formatertNormertPensjonsalder,
-        skjulAvansertLenke: ufoeregradMellom80Og100,
+        skjulAvansertLenke: ufoeregradOver80Under100,
         link: getPdfLink({
           displayText: 'Flere valg',
         }),

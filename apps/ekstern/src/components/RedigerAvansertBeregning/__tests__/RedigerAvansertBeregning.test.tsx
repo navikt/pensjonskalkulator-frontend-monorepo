@@ -104,7 +104,7 @@ describe('RedigerAvansertBeregning', () => {
     ).toBeVisible()
   })
 
-  it('rendrer riktig skjema for brukere med uføretrygd mellom 80 og 100 %', async () => {
+  it('rendrer riktig skjema for brukere med uføretrygd over 80 %', async () => {
     render(
       <BeregningContext.Provider
         value={{
@@ -123,7 +123,7 @@ describe('RedigerAvansertBeregning', () => {
           getPerson: personMock,
           getLoependeVedtak: {
             ...loependeVedtak75UfoeregradMock,
-            ufoeretrygd: { grad: 80 },
+            ufoeretrygd: { grad: 81 },
           },
         },
       }
