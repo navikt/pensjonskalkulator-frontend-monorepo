@@ -27,16 +27,52 @@ const alertQuery = `*[_type == "alert"]{name,type,status,infoCardStatus,overskri
 const forbeholdAvsnittQuery = `*[_type == "forbeholdAvsnitt" && language == "nb" && visIntern == true] | order(order asc) | {_id,overskrift,"innhold":innholdIntern,alltidSynlig,vilkaar}`
 const kortforbeholdQuery = `*[_type == "kortforbehold" && language == "nb"]{name,innhold}`
 
-async function fetchSanityAlerts(): Promise<AlertQueryResult> {
-	return sanityClient.fetch<AlertQueryResult>(alertQuery)
+const SANITY_TIMEOUT_MS = 10_000
+
+async function fetchSanity<T>(query: string): Promise<T> {
+	const controller = new AbortController()
+	const timeoutId = window.setTimeout(
+		() => controller.abort(),
+		SANITY_TIMEOUT_MS
+	)
+
+	try {
+		return await sanityClient.fetch<T>(query, {}, { signal: controller.signal })
+	} finally {
+		window.clearTimeout(timeoutId)
+	}
 }
 
-async function fetchSanityForbehold(): Promise<ForbeholdAvsnittQueryResult> {
-	return sanityClient.fetch<ForbeholdAvsnittQueryResult>(forbeholdAvsnittQuery)
+function useSanityQueries() {
+	const alerts = useQuery({
+		queryKey: ['sanityAlerts'],
+		queryFn: () => fetchSanity<AlertQueryResult>(alertQuery),
+		retry: false,
+	})
+
+	const forbehold = useQuery({
+		queryKey: ['sanityForbehold'],
+		queryFn: () =>
+			fetchSanity<ForbeholdAvsnittQueryResult>(forbeholdAvsnittQuery),
+		retry: false,
+	})
+
+	const kortforbehold = useQuery({
+		queryKey: ['sanityKortforbehold'],
+		queryFn: () => fetchSanity<KortforbeholdQueryResult>(kortforbeholdQuery),
+		retry: false,
+	})
+
+	return { alerts, forbehold, kortforbehold }
 }
 
-async function fetchSanityKortforbehold(): Promise<KortforbeholdQueryResult> {
-	return sanityClient.fetch<KortforbeholdQueryResult>(kortforbeholdQuery)
+export function useSanityStatus() {
+	const queries = Object.values(useSanityQueries())
+
+	return {
+		isLoading: queries.some((query) => query.isLoading),
+		isError: queries.some((query) => query.isError),
+	}
 }
 
 interface Props {
@@ -44,20 +80,11 @@ interface Props {
 }
 
 export function SanityProvider({ children }: Props) {
-	const { data: alertsData } = useQuery({
-		queryKey: ['sanityAlerts'],
-		queryFn: fetchSanityAlerts,
-	})
-
-	const { data: forbeholdData } = useQuery({
-		queryKey: ['sanityForbehold'],
-		queryFn: fetchSanityForbehold,
-	})
-
-	const { data: kortforbeholdResult } = useQuery({
-		queryKey: ['sanityKortforbehold'],
-		queryFn: fetchSanityKortforbehold,
-	})
+	const {
+		alerts: { data: alertsData },
+		forbehold: { data: forbeholdData },
+		kortforbehold: { data: kortforbeholdResult },
+	} = useSanityQueries()
 
 	const alertData = useMemo(
 		() =>
