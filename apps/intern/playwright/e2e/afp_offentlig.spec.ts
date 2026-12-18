@@ -1199,6 +1199,11 @@ test.describe('AFP Offentlig', () => {
 				await expect(
 					page.getByTestId('aarsinntekt-samtidig-med-afp')
 				).toBeVisible()
+
+				await uttaksaar.selectOption('66')
+				await expect(
+					page.getByTestId('alder-uttak-md').locator('option').last()
+				).toHaveAttribute('value', '11')
 			})
 		})
 

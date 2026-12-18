@@ -57,7 +57,7 @@ test.describe('Simulering error', () => {
 		await navigateToApp(page)
 		await fillMainFormFields({
 			page,
-			fields: { 'alder-uttak-aar': '74', 'alder-uttak-md': '0' },
+			fields: { 'alder-uttak-aar': '72', 'alder-uttak-md': '0' },
 		})
 
 		const alert = page.getByTestId(
@@ -82,7 +82,7 @@ test.describe('Simulering error', () => {
 		await expect(alert).not.toBeVisible()
 		await fillMainFormFields({
 			page,
-			fields: { 'alder-uttak-aar': '74', 'alder-uttak-md': '0' },
+			fields: { 'alder-uttak-aar': '72', 'alder-uttak-md': '0' },
 		})
 		await expect(alert).not.toBeVisible()
 		await page.getByTestId('beregn-button').click()

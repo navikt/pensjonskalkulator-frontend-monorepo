@@ -12,7 +12,6 @@ interface RHFAlderVelgerProps {
 	foedselsdato?: string
 	minAlder?: { aar: number; maaneder: number }
 	maxAlder?: { aar: number; maaneder: number }
-	foersteVisteSluttalder?: { aar: number; maaneder: number }
 	aarTestId?: string
 	mdTestId?: string
 	erServiceberegning?: boolean
@@ -26,7 +25,6 @@ export function RHFAlderVelger({
 	foedselsdato,
 	minAlder,
 	maxAlder,
-	foersteVisteSluttalder,
 	aarTestId,
 	mdTestId,
 	erServiceberegning,
@@ -53,7 +51,6 @@ export function RHFAlderVelger({
 			foedselsdato={foedselsdato}
 			{...(minAlder ? { minAlder } : {})}
 			{...(maxAlder ? { maxAlder } : {})}
-			foersteVisteSluttalder={foersteVisteSluttalder}
 			aarError={errors[aarName]?.message}
 			mdError={errors[mdName]?.message}
 			aarTestId={aarTestId}

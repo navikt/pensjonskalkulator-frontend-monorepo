@@ -751,9 +751,6 @@ export const BeregningForm = () => {
 									aarTestId="alder-uttak-aar"
 									mdTestId="alder-uttak-md"
 									foedselsdato={person?.foedselsdato}
-									foersteVisteSluttalder={
-										person?.pensjoneringAldre?.oevreAldersgrense
-									}
 									erServiceberegning={afp === 'serviceberegning'}
 									{...(afp === 'serviceberegning'
 										? {
@@ -859,9 +856,6 @@ export const BeregningForm = () => {
 												aarLabel="Alder (år) for 100 % uttak"
 												mdLabel="Alder (md.) for 100 % uttak"
 												foedselsdato={person?.foedselsdato}
-												foersteVisteSluttalder={
-													person?.pensjoneringAldre?.oevreAldersgrense
-												}
 												{...(alderAarUttak !== null && alderMdUttak !== null
 													? {
 															minAlder: {

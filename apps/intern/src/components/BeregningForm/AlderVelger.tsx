@@ -1,13 +1,6 @@
 import { getBrukerensAlderISluttenAvMaaneden } from '@pensjonskalkulator-frontend-monorepo/utils/alder'
-import { useRef, useState } from 'react'
 
-import {
-	BodyShort,
-	Button,
-	ErrorMessage,
-	Select,
-	VStack,
-} from '@navikt/ds-react'
+import { BodyShort, ErrorMessage, Select, VStack } from '@navikt/ds-react'
 
 import styles from './BeregningForm.module.css'
 
@@ -27,8 +20,7 @@ const MAANED_NAVN = [
 ]
 
 const MONTHS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] as const
-const UTTAKSALDRE_PER_UTVIDELSE = 5
-const STANDARD_SLUTTALDER = { aar: 75, maaneder: 0 }
+const ANTALL_AAR_FREMOVER = 10
 
 interface AlderGrense {
 	aar: number
@@ -106,7 +98,6 @@ interface AlderVelgerProps {
 	foedselsdato?: string
 	minAlder?: AlderGrense
 	maxAlder?: AlderGrense
-	foersteVisteSluttalder?: AlderGrense
 	aarError?: string
 	mdError?: string
 	aarTestId?: string
@@ -124,37 +115,21 @@ export function AlderVelger({
 	foedselsdato,
 	minAlder: minAlderProp = { aar: 62, maaneder: 0 },
 	maxAlder: fastMaksalder,
-	foersteVisteSluttalder = STANDARD_SLUTTALDER,
 	aarError,
 	mdError,
 	aarTestId,
 	mdTestId,
 	erServiceberegning,
 }: AlderVelgerProps) {
-	const [utvidetTilAar, setUtvidetTilAar] = useState(0)
-	const aarSelectRef = useRef<HTMLSelectElement>(null)
 	const minAlder =
 		foedselsdato && !erServiceberegning
 			? getBrukerensAlderISluttenAvMaaneden(foedselsdato, minAlderProp)
 			: minAlderProp
 	const selectedYear = alderAar ? Number(alderAar) : undefined
-	const sisteAar = Math.max(
-		foersteVisteSluttalder.aar,
-		minAlder.aar,
-		selectedYear ?? 0,
-		utvidetTilAar
-	)
-	const beholderOpprinneligSluttalder =
-		sisteAar === foersteVisteSluttalder.aar &&
-		(sisteAar !== minAlder.aar ||
-			minAlder.maaneder <= foersteVisteSluttalder.maaneder) &&
-		(sisteAar !== selectedYear ||
-			Number(alderMd) <= foersteVisteSluttalder.maaneder)
-	const maxAlder =
-		fastMaksalder ??
-		(beholderOpprinneligSluttalder
-			? foersteVisteSluttalder
-			: { aar: sisteAar, maaneder: 11 })
+	const maxAlder = fastMaksalder ?? {
+		aar: minAlder.aar + ANTALL_AAR_FREMOVER,
+		maaneder: minAlder.maaneder,
+	}
 
 	const aarOptions = []
 	if (selectedYear !== undefined && selectedYear < minAlder.aar) {
@@ -162,6 +137,13 @@ export function AlderVelger({
 	}
 	for (let i = minAlder.aar; i <= maxAlder.aar; i++) {
 		aarOptions.push(i)
+	}
+	if (
+		!fastMaksalder &&
+		selectedYear !== undefined &&
+		selectedYear > maxAlder.aar
+	) {
+		aarOptions.push(selectedYear)
 	}
 
 	const uttaksdato =
@@ -175,7 +157,6 @@ export function AlderVelger({
 		<VStack gap="space-8">
 			<div className={styles.alderRow}>
 				<Select
-					ref={aarSelectRef}
 					label={aarLabel}
 					size="small"
 					value={alderAar}
@@ -222,7 +203,7 @@ export function AlderVelger({
 						)
 						const isCurrentSelection =
 							selectedYear !== undefined &&
-							selectedYear <= minAlder.aar &&
+							(selectedYear <= minAlder.aar || !fastMaksalder) &&
 							month === selectedMonth
 
 						return isValid || isCurrentSelection ? (
@@ -245,19 +226,6 @@ export function AlderVelger({
 				<BodyShort size="small" textColor="subtle">
 					{uttaksdato}
 				</BodyShort>
-			)}
-			{!fastMaksalder && (
-				<Button
-					type="button"
-					size="small"
-					variant="tertiary"
-					onClick={() => {
-						setUtvidetTilAar(sisteAar + UTTAKSALDRE_PER_UTVIDELSE)
-						aarSelectRef.current?.focus()
-					}}
-				>
-					Vis flere uttaksaldre
-				</Button>
 			)}
 		</VStack>
 	)
