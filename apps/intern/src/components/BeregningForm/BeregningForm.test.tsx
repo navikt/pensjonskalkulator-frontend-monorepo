@@ -90,6 +90,7 @@ function TestForm({
 		omstillingsstoenad: undefined,
 		erApoteker,
 		submitBeregning: state.submitBeregning,
+		retryBeregning: vi.fn(),
 		resetForm: vi.fn(),
 	})
 	return (

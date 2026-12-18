@@ -625,9 +625,111 @@ test.describe('Alderspensjon beregning', () => {
 			const allOptions = await options.allTextContents()
 			const numericOptions = allOptions.filter((o) => o !== '')
 
-			expect(numericOptions.length).toBeGreaterThan(0)
 			expect(numericOptions).toContain('62 år')
-			expect(numericOptions).toContain('75 år')
+			expect(numericOptions.at(-1)).toBe('75 år')
+		})
+
+		for (const alder of [75, 80]) {
+			test(`tilbyr gyldige måneder fra tidligste uttaksalder på ${alder} år og 4 måneder`, async ({
+				page,
+			}) => {
+				await page.clock.setFixedTime(new Date('2026-08-15T12:00:00+02:00'))
+				await setupDefaultMocks(page, {
+					foedselsdato: `${2026 - alder}-04-30`,
+				})
+				await navigateToApp(page)
+				await page.getByTestId('afp').getByLabel('Nei').check()
+
+				const aar = page.getByTestId('alder-uttak-aar')
+				await expect(aar.locator('option:not([value=""])')).toHaveText([
+					`${alder} år`,
+				])
+				await aar.selectOption(String(alder))
+				const maaned = page.getByTestId('alder-uttak-md')
+				await expect(maaned).toHaveValue('4')
+				await expect(maaned.locator('option')).toHaveCount(8)
+			})
+		}
+
+		test('simulerer gradert og fullt uttak over 75 år uten inntekt ved siden av fullt uttak', async ({
+			page,
+		}) => {
+			await setupDefaultMocks(page)
+			await mockApi(page, API_URLS.SIMULERING, MOCK_FILES.SIMULERING_V1, {
+				alderspensjonListe: [
+					{ alderAar: 81, beloep: 120000 },
+					{ alderAar: 82, beloep: 240000 },
+				],
+			})
+			await navigateToApp(page)
+			await fillMainFormFields({
+				page,
+				fields: {
+					'eps-har-pensjon': 'Nei',
+					'eps-har-inntekt-over-2g': 'Nei',
+					uttaksgrad: '60',
+					'inntekt-vsa-gradert-uttak': '300000',
+					'alder-helt-uttak-aar': '70',
+					'har-inntekt-vsa-helt-uttak': 'Ja',
+					'inntekt-vsa-helt-uttak': '100000',
+					'alder-inntekt-slutter-aar': '74',
+				},
+			})
+
+			const visFlere = page.getByRole('button', {
+				name: 'Vis flere uttaksaldre',
+			})
+			const gradertAar = page.getByTestId('alder-uttak-aar')
+			await visFlere.first().click()
+			await expect(gradertAar).toBeFocused()
+			await expect(gradertAar.locator('option').last()).toHaveText('80 år')
+			await visFlere.first().click()
+			await expect(gradertAar.locator('option').last()).toHaveText('85 år')
+			await gradertAar.selectOption('81')
+			await page.getByTestId('alder-uttak-md').selectOption('11')
+			const heltAar = page.getByTestId('alder-helt-uttak-aar')
+			await expect(heltAar.locator('option').last()).toHaveText('82 år')
+			await visFlere.last().click()
+			await expect(heltAar).toBeFocused()
+			await expect(heltAar.locator('option').last()).toHaveText('87 år')
+			await heltAar.selectOption('82')
+			await expect(page.getByTestId('alder-helt-uttak-md')).toHaveValue('0')
+			await expect(page.getByTestId('har-inntekt-vsa-helt-uttak')).toBeHidden()
+			await expect(page.getByTestId('inntekt-vsa-helt-uttak')).toBeHidden()
+			await expect(
+				page.getByText('Du kan fortsatt beregne pensjonen', { exact: false })
+			).toBeVisible()
+
+			const requestPromise = page.waitForRequest(
+				(request) =>
+					request.url().includes('/api/intern/v2/pensjon/simulering') &&
+					request.method() === 'POST'
+			)
+			await submitAndExpectSimulering(page)
+			const requestBody: unknown = (await requestPromise).postDataJSON()
+			expect(requestBody).toHaveProperty('gradertUttak.uttaksalder', {
+				aar: 81,
+				maaneder: 11,
+			})
+			expect(requestBody).toHaveProperty('heltUttak.uttaksalder', {
+				aar: 82,
+				maaneder: 0,
+			})
+			expect(requestBody).not.toHaveProperty(
+				'heltUttak.aarligInntektVsaPensjon'
+			)
+			await expect(page.getByTestId('beregning-section-helt')).toContainText(
+				'Pensjon ved 82 år'
+			)
+
+			await gradertAar.selectOption('67')
+			await heltAar.selectOption('70')
+			await expect(
+				page.getByTestId('har-inntekt-vsa-helt-uttak').getByLabel('Ja')
+			).toBeChecked()
+			await expect(page.getByTestId('inntekt-vsa-helt-uttak')).toHaveValue(
+				/100\s*000/
+			)
 		})
 
 		test('måned-velger har 12 alternativer pluss tom', async ({ page }) => {

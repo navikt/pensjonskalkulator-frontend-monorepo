@@ -1186,6 +1186,11 @@ test.describe('AFP Offentlig', () => {
 					.check()
 
 				await expect(page.getByTestId('inntekt-foer-uttak')).not.toBeVisible()
+				const uttaksaar = page.getByTestId('alder-uttak-aar')
+				await expect(uttaksaar.locator('option').last()).toHaveText('66 år')
+				await expect(
+					page.getByRole('button', { name: 'Vis flere uttaksaldre' })
+				).toHaveCount(0)
 				await selectFirstAvailableUttaksalder(page)
 
 				await expect(

@@ -71,7 +71,7 @@ export const Beregning = () => {
 		erApoteker,
 		fnr,
 		enhetsid,
-		submitBeregning,
+		retryBeregning,
 	} = useBeregningContext()
 	const { isSanityLoading } = useContext(SanityContext)
 	const { data: grunnbeloep } = useGrunnbeloepQuery()
@@ -155,7 +155,7 @@ export const Beregning = () => {
 				{beregningError ? (
 					<SimuleringFeil
 						message={beregningError.message}
-						onRetry={submitBeregning}
+						onRetry={retryBeregning}
 					/>
 				) : (
 					!isBeregningLoading && tomBeregningSide
@@ -491,7 +491,7 @@ export const Beregning = () => {
 				{beregningError && (
 					<SimuleringFeil
 						message={beregningError.message}
-						onRetry={submitBeregning}
+						onRetry={retryBeregning}
 					/>
 				)}
 				<Tabs value={activeTab} onChange={setActiveTab} size="small">

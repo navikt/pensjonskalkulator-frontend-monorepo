@@ -11,6 +11,7 @@ import {
 	getAlderPlus1Maaned,
 	isAlder67MaanedenFylt,
 	isAlderLikAnnenAlder,
+	isAlderOverAnnenAlder,
 	isFoedtEtter1963,
 } from '@pensjonskalkulator-frontend-monorepo/utils/alder'
 import { DATE_ENDUSER_FORMAT } from '@pensjonskalkulator-frontend-monorepo/utils/dates'
@@ -250,12 +251,17 @@ export const BeregningForm = () => {
 		form.clearErrors()
 		setForTidligEndringAvUttaksgradDato(null)
 		const formData = form.getValues()
-		const normalizedFormData =
-			formData.harOppholdUtenforNorge === true
-				? formData
-				: { ...formData, utenlandsOpphold: [] }
+		const normalizedFormData = {
+			...formData,
+			...(formData.harOppholdUtenforNorge !== true
+				? { utenlandsOpphold: [] }
+				: {}),
+			...(inntektVedSidenAvUttakUtenforAldersgrense
+				? { harInntektVedSidenAvUttak: false }
+				: {}),
+		}
 
-		if (normalizedFormData !== formData) {
+		if (formData.harOppholdUtenforNorge !== true) {
 			form.setValue('utenlandsOpphold', [], { shouldDirty: false })
 		}
 		const errors = validate(normalizedFormData, {
@@ -301,7 +307,7 @@ export const BeregningForm = () => {
 			return
 		}
 
-		submitBeregning()
+		submitBeregning(normalizedFormData)
 	}
 
 	const { heltUttakAlder } = getUttakInfo(aktivBeregning)
@@ -436,12 +442,18 @@ export const BeregningForm = () => {
 		initialInntektAar !== forrigeAar && !harUttakIForrigeAarEllerTidligere
 
 	const harAlderUttak = alderAarUttak !== null && alderMdUttak !== null
+	const brukerHeltUttakAlder = showHeltUttakAlder(uttaksgrad)
 	const minAlderInntektSlutter =
 		harAlderUttak &&
 		getAlderPlus1Maaned({
-			aar: alderAarHeltUttak ?? alderAarUttak,
-			maaneder: alderMdHeltUttak ?? alderMdUttak,
+			aar: (brukerHeltUttakAlder ? alderAarHeltUttak : null) ?? alderAarUttak,
+			maaneder:
+				(brukerHeltUttakAlder ? alderMdHeltUttak : null) ?? alderMdUttak,
 		})
+	const maksAlderInntektSlutter = { aar: 75, maaneder: 0 }
+	const inntektVedSidenAvUttakUtenforAldersgrense =
+		!!minAlderInntektSlutter &&
+		isAlderOverAnnenAlder(minAlderInntektSlutter, maksAlderInntektSlutter)
 
 	const livsvarigAFPText = harVedtakLivsvarigAFP
 		? harLivsvarigAfpBeloepIVedtak
@@ -739,6 +751,9 @@ export const BeregningForm = () => {
 									aarTestId="alder-uttak-aar"
 									mdTestId="alder-uttak-md"
 									foedselsdato={person?.foedselsdato}
+									foersteVisteSluttalder={
+										person?.pensjoneringAldre?.oevreAldersgrense
+									}
 									erServiceberegning={afp === 'serviceberegning'}
 									{...(afp === 'serviceberegning'
 										? {
@@ -835,7 +850,7 @@ export const BeregningForm = () => {
 											/>
 										)}
 
-										{showHeltUttakAlder(uttaksgrad) && (
+										{brukerHeltUttakAlder && (
 											<RHFAlderVelger
 												aarName="alderAarHeltUttak"
 												mdName="alderMdHeltUttak"
@@ -844,6 +859,9 @@ export const BeregningForm = () => {
 												aarLabel="Alder (år) for 100 % uttak"
 												mdLabel="Alder (md.) for 100 % uttak"
 												foedselsdato={person?.foedselsdato}
+												foersteVisteSluttalder={
+													person?.pensjoneringAldre?.oevreAldersgrense
+												}
 												{...(alderAarUttak !== null && alderMdUttak !== null
 													? {
 															minAlder: {
@@ -857,37 +875,46 @@ export const BeregningForm = () => {
 													: {})}
 											/>
 										)}
-										{showHarInntektVedSidenAvUttak(uttaksgrad) && (
-											<RHFRadio
-												name="harInntektVedSidenAvUttak"
-												testid="har-inntekt-vsa-helt-uttak"
-												legend="Har bruker inntekt ved siden av 100 % uttak?"
-												gap="space-24"
-											/>
-										)}
-
-										{showInntektHeltFields(harInntektVedSidenAvUttak) && (
-											<>
-												<RHFTextField
-													name="pensjonsgivendeInntektVedSidenAvUttak"
-													testId="inntekt-vsa-helt-uttak"
-													label="Pensjonsgivende inntekt ved siden av 100 % uttak"
+										{showHarInntektVedSidenAvUttak(uttaksgrad) &&
+											(inntektVedSidenAvUttakUtenforAldersgrense ? (
+												<BodyShort size="small">
+													Du kan fortsatt beregne pensjonen, men med denne
+													uttaksalderen kan du ikke legge inn inntekt ved siden
+													av full pensjon.
+												</BodyShort>
+											) : (
+												<RHFRadio
+													name="harInntektVedSidenAvUttak"
+													testid="har-inntekt-vsa-helt-uttak"
+													legend="Har bruker inntekt ved siden av 100 % uttak?"
+													gap="space-24"
 												/>
+											))}
 
-												<RHFAlderVelger
-													aarName="alderAarInntektSlutter"
-													mdName="alderMdInntektSlutter"
-													aarTestId="alder-inntekt-slutter-aar"
-													mdTestId="alder-inntekt-slutter-md"
-													aarLabel="Alder (år) inntekt slutter"
-													mdLabel="Alder (md.) inntekt slutter"
-													foedselsdato={person?.foedselsdato}
-													{...(minAlderInntektSlutter
-														? { minAlder: minAlderInntektSlutter }
-														: {})}
-												/>
-											</>
-										)}
+										{!inntektVedSidenAvUttakUtenforAldersgrense &&
+											showInntektHeltFields(harInntektVedSidenAvUttak) && (
+												<>
+													<RHFTextField
+														name="pensjonsgivendeInntektVedSidenAvUttak"
+														testId="inntekt-vsa-helt-uttak"
+														label="Pensjonsgivende inntekt ved siden av 100 % uttak"
+													/>
+
+													<RHFAlderVelger
+														aarName="alderAarInntektSlutter"
+														mdName="alderMdInntektSlutter"
+														aarTestId="alder-inntekt-slutter-aar"
+														mdTestId="alder-inntekt-slutter-md"
+														aarLabel="Alder (år) inntekt slutter"
+														mdLabel="Alder (md.) inntekt slutter"
+														foedselsdato={person?.foedselsdato}
+														maxAlder={maksAlderInntektSlutter}
+														{...(minAlderInntektSlutter
+															? { minAlder: minAlderInntektSlutter }
+															: {})}
+													/>
+												</>
+											)}
 									</>
 								)}
 							</>

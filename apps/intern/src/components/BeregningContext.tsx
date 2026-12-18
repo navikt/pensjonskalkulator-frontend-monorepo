@@ -61,7 +61,8 @@ interface BeregningContextValue {
 	initialInntekt?: number
 	omstillingsstoenad: OmstillingsstoenadOgGjenlevende | undefined
 	erApoteker: boolean | null
-	submitBeregning: () => void
+	submitBeregning: (formData: BeregningFormData) => void
+	retryBeregning: () => void
 	resetForm: () => void
 }
 
@@ -323,15 +324,22 @@ export function BeregningProvider({
 		}
 	}, [harIkkeForrigeAarsInntekt, form])
 
-	const submitBeregning = useCallback(() => {
-		const values = cloneBeregningParams(form.getValues())
-		if (values.beregnMedGjenlevenderett && !values.epsOpplysninger) {
-			values.beregnMedGjenlevenderett = false
-		}
-		setPendingBeregning(values)
-		setSubmitCount((c) => c + 1)
-		form.reset(values, { keepValues: true })
-	}, [form])
+	const submitBeregning = useCallback(
+		(formData: BeregningFormData) => {
+			const values = cloneBeregningParams(formData)
+			if (values.beregnMedGjenlevenderett && !values.epsOpplysninger) {
+				values.beregnMedGjenlevenderett = false
+			}
+			setPendingBeregning(values)
+			setSubmitCount((c) => c + 1)
+			form.reset(form.getValues(), { keepValues: true })
+		},
+		[form]
+	)
+
+	const retryBeregning = useCallback(() => {
+		setSubmitCount((count) => count + 1)
+	}, [])
 
 	const resetForm = useCallback(() => {
 		const { endringAP, endringAfpPrivat, vedtakInfoAvdoed } = form.getValues()
@@ -404,6 +412,7 @@ export function BeregningProvider({
 					omstillingsstoenad,
 					erApoteker: erApoteker ?? null,
 					submitBeregning,
+					retryBeregning,
 					resetForm,
 				}}
 			>
