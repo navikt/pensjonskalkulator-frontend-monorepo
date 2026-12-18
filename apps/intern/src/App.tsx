@@ -181,7 +181,6 @@ const AppContent = () => {
 		isLoadingOmstilling ||
 		isLoadingErApoteker ||
 		isLoadingLivsvarigAfpStatus ||
-		isLoadingSanity ||
 		(visLagreBrevButton ? isLoadingEnheter : false)
 
 	if (isAppLoading) {
@@ -220,10 +219,6 @@ const AppContent = () => {
 		return <ErrorPage5xx status={status} message={error.message} />
 	}
 
-	if (isSanityError) {
-		return <ErrorPage5xx status={500} />
-	}
-
 	if (visLagreBrevButton) {
 		const enhetsid = getEnhetsidFromUrl()
 		const harTilgangTilEnhet = enheterData?.enhetListe?.some(
@@ -233,6 +228,14 @@ const AppContent = () => {
 		if (!enhetsid || !harTilgangTilEnhet) {
 			return <ErrorPage404 />
 		}
+	}
+
+	if (isLoadingSanity) {
+		return <AppLoader />
+	}
+
+	if (isSanityError) {
+		return <ErrorPage5xx status={500} />
 	}
 
 	return (

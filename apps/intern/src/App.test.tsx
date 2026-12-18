@@ -4,10 +4,13 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { App } from './App'
 
-const { darkModeToggle, sanityStatus } = vi.hoisted(() => ({
-	darkModeToggle: { enabled: true },
-	sanityStatus: { isLoading: false, isError: false },
-}))
+const { darkModeToggle, sanityStatus, lagreBrevQuery, personQuery } =
+	vi.hoisted(() => ({
+		darkModeToggle: { enabled: true },
+		sanityStatus: { isLoading: false, isError: false },
+		lagreBrevQuery: {} as { data?: { enabled: boolean } },
+		personQuery: {} as { error?: { status: number; message: string } },
+	}))
 
 vi.mock('./SanityProvider.tsx', () => ({
 	SanityProvider: ({ children }: { children: ReactNode }) => children,
@@ -24,10 +27,10 @@ vi.mock('./api/queries.ts', () => ({
 	useErApotekerQuery: () => ({}),
 	useFeatureToggleQuery: () => ({ data: darkModeToggle }),
 	useInntektQuery: () => ({}),
-	useInternsimulatorLagreBrevButtonQuery: () => ({}),
+	useInternsimulatorLagreBrevButtonQuery: () => lagreBrevQuery,
 	useLivsvarigAFPQuery: () => ({}),
 	useOmstillingsstoenadQuery: () => ({}),
-	usePersonQuery: () => ({}),
+	usePersonQuery: () => personQuery,
 	useVedtakQuery: () => ({}),
 }))
 
@@ -127,6 +130,8 @@ describe('App Sanity status', () => {
 	beforeEach(() => {
 		sanityStatus.isLoading = false
 		sanityStatus.isError = false
+		delete lagreBrevQuery.data
+		delete personQuery.error
 		window.history.replaceState({}, '', '/?pid=kryptert-pid')
 		vi.stubGlobal('matchMedia', vi.fn().mockReturnValue({ matches: false }))
 	})
@@ -153,6 +158,25 @@ describe('App Sanity status', () => {
 
 		expect(screen.getByTestId('error-page-5xx')).toHaveTextContent(
 			'Statuskode 500'
+		)
+	})
+
+	test('viser 404 når enhet mangler, selv om Sanity har feilet', () => {
+		lagreBrevQuery.data = { enabled: true }
+		sanityStatus.isError = true
+		render(<App />)
+
+		expect(screen.getByTestId('error-page-400')).toBeInTheDocument()
+		expect(screen.queryByTestId('error-page-5xx')).not.toBeInTheDocument()
+	})
+
+	test('viser feilside fra API uten å vente på Sanity', () => {
+		sanityStatus.isLoading = true
+		personQuery.error = { status: 503, message: 'feil-id-123' }
+		render(<App />)
+
+		expect(screen.getByTestId('error-page-5xx')).toHaveTextContent(
+			'Statuskode 503'
 		)
 	})
 })
