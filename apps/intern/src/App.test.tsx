@@ -4,12 +4,17 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { App } from './App'
 
-const { darkModeToggle } = vi.hoisted(() => ({
-	darkModeToggle: { enabled: true },
-}))
+const { darkModeToggle, sanityStatus, lagreBrevQuery, personQuery } =
+	vi.hoisted(() => ({
+		darkModeToggle: { enabled: true },
+		sanityStatus: { isLoading: false, isError: false },
+		lagreBrevQuery: {} as { data?: { enabled: boolean } },
+		personQuery: {} as { error?: { status: number; message: string } },
+	}))
 
 vi.mock('./SanityProvider.tsx', () => ({
 	SanityProvider: ({ children }: { children: ReactNode }) => children,
+	useSanityStatus: () => sanityStatus,
 }))
 
 vi.mock('./PersonInfo.tsx', () => ({
@@ -22,10 +27,10 @@ vi.mock('./api/queries.ts', () => ({
 	useErApotekerQuery: () => ({}),
 	useFeatureToggleQuery: () => ({ data: darkModeToggle }),
 	useInntektQuery: () => ({}),
-	useInternsimulatorLagreBrevButtonQuery: () => ({}),
+	useInternsimulatorLagreBrevButtonQuery: () => lagreBrevQuery,
 	useLivsvarigAFPQuery: () => ({}),
 	useOmstillingsstoenadQuery: () => ({}),
-	usePersonQuery: () => ({}),
+	usePersonQuery: () => personQuery,
 	useVedtakQuery: () => ({}),
 }))
 
@@ -118,5 +123,60 @@ describe('App color theme', () => {
 		expect(document.documentElement).toHaveClass('light')
 		expect(document.documentElement).not.toHaveClass('dark')
 		expect(localStorage.getItem('intern-color-theme')).toBe('dark')
+	})
+})
+
+describe('App Sanity status', () => {
+	beforeEach(() => {
+		sanityStatus.isLoading = false
+		sanityStatus.isError = false
+		delete lagreBrevQuery.data
+		delete personQuery.error
+		window.history.replaceState({}, '', '/?pid=kryptert-pid')
+		vi.stubGlobal('matchMedia', vi.fn().mockReturnValue({ matches: false }))
+	})
+
+	afterEach(() => {
+		cleanup()
+		vi.unstubAllGlobals()
+		window.history.replaceState({}, '', '/')
+	})
+
+	test('viser laster mens innhold fra Sanity hentes', () => {
+		sanityStatus.isLoading = true
+		render(<App />)
+
+		expect(
+			screen.getByTitle('Vent litt mens vi henter informasjon.')
+		).toBeInTheDocument()
+		expect(screen.queryByTestId('error-page-5xx')).not.toBeInTheDocument()
+	})
+
+	test('viser teknisk feil (500) når henting fra Sanity feiler', () => {
+		sanityStatus.isError = true
+		render(<App />)
+
+		expect(screen.getByTestId('error-page-5xx')).toHaveTextContent(
+			'Statuskode 500'
+		)
+	})
+
+	test('viser 404 når enhet mangler, selv om Sanity har feilet', () => {
+		lagreBrevQuery.data = { enabled: true }
+		sanityStatus.isError = true
+		render(<App />)
+
+		expect(screen.getByTestId('error-page-400')).toBeInTheDocument()
+		expect(screen.queryByTestId('error-page-5xx')).not.toBeInTheDocument()
+	})
+
+	test('viser feilside fra API uten å vente på Sanity', () => {
+		sanityStatus.isLoading = true
+		personQuery.error = { status: 503, message: 'feil-id-123' }
+		render(<App />)
+
+		expect(screen.getByTestId('error-page-5xx')).toHaveTextContent(
+			'Statuskode 503'
+		)
 	})
 })

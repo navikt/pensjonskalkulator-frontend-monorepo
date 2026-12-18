@@ -11,7 +11,7 @@ import {
 
 import { PersonInfo } from './PersonInfo.tsx'
 import { PesysHeader } from './PesysHeader.tsx'
-import { SanityProvider } from './SanityProvider.tsx'
+import { SanityProvider, useSanityStatus } from './SanityProvider.tsx'
 import { erLivsvarigAfpAktuell } from './api/formConditions'
 import {
 	useDecryptPidQuery,
@@ -159,6 +159,9 @@ const AppContent = () => {
 		error: inntektError,
 	} = useInntektQuery(fnr)
 
+	const { isLoading: isLoadingSanity, isError: isSanityError } =
+		useSanityStatus()
+
 	const handlePidChange = (encryptedPid: string) => {
 		const url = new URL(window.location.href)
 		url.searchParams.set('pid', encryptedPid)
@@ -225,6 +228,14 @@ const AppContent = () => {
 		if (!enhetsid || !harTilgangTilEnhet) {
 			return <ErrorPage404 />
 		}
+	}
+
+	if (isLoadingSanity) {
+		return <AppLoader />
+	}
+
+	if (isSanityError) {
+		return <ErrorPage5xx status={500} />
 	}
 
 	return (
