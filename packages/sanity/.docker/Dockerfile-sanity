@@ -2,5 +2,9 @@ ARG NGINX_DEPLOY_IMG=nginxinc/nginx-unprivileged:1.30-alpine3.24-slim
 
 FROM ${NGINX_DEPLOY_IMG}
 
+USER root
+RUN apk add --no-cache 'nginx>=1.30.7-r0'
+USER 101
+
 COPY packages/sanity/.docker/nginx.conf /etc/nginx/nginx.conf
 COPY packages/sanity/dist/ /usr/share/nginx/html
